@@ -11,7 +11,6 @@ class TestimonialForm(forms.ModelForm):
             "rating",
             "exam_track",
             "course",
-            "study_plan",
         ]
 
         widgets = {

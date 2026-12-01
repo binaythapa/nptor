@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth import get_user_model
 from django.contrib import messages
 
-from quiz.models import Question, Exam, ExamTrack, StudyPlan
+from quiz.models import Question, Exam, ExamTrack
 from pages.models import Testimonial, Feedback
 from courses.models import Course
 from .forms import TestimonialForm
@@ -23,7 +23,6 @@ def home(request):
     total_exams = Exam.objects.filter(is_published=True).count()
     total_tracks = ExamTrack.objects.filter(is_active=True).count()
     total_students = User.objects.count()
-    total_study_plans = StudyPlan.objects.count()
 
     context = {
         "testimonials": Testimonial.objects.filter(
@@ -34,7 +33,6 @@ def home(request):
         "total_exams": total_exams,
         "total_tracks": total_tracks,
         "total_students": total_students,
-        "total_study_plans": total_study_plans,
         "courses": Course.objects.filter(
             is_published=True,
             is_public=True,

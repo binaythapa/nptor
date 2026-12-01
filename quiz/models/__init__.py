@@ -98,18 +98,6 @@ from .payment_record import (
     PaymentRecord,
 )
 
-from .study_plan import (
-    StudyPlan,
-)
-
-from .study_plan_analytics import (
-    StudyPlanAnalyticsSnapshot,
-)
-
-from .leaderboard import (
-    LeaderboardEntry,
-)
-
 from .learning_shortlist import (
     LearningShortlist,
 )
@@ -119,10 +107,3 @@ from .learning_activity_dismissal import (
 )
 
 from .content_vertical import ContentVertical
-from .country import Country
-from .government_body import GovernmentBody
-from .government_job import GovernmentJob
-from .government_exam_program import GovernmentExamProgram
-from .government_exam_version import GovernmentExamVersion
-from .government_exam_stage import GovernmentExamStage
-from .preparation_program import PreparationProgram

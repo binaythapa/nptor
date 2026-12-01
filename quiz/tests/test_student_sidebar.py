@@ -23,7 +23,10 @@ class StudentSidebarTests(TestCase):
 
         self.assertIn("My Learning", html)
         self.assertIn("Certifications", html)
-        self.assertIn("Government Exams", html)
-        self.assertIn("Academic &amp; Entrance", html)
+        self.assertIn("Courses", html)
         self.assertIn("My Content", html)
+        self.assertNotIn("Government Exams", html)
+        self.assertNotIn("Academic &amp; Entrance", html)
+        self.assertNotIn("Study Plan", html)
+        self.assertNotIn("Create CV", html)
         self.assertNotIn('<span class="nav-label">Learning</span>', html)

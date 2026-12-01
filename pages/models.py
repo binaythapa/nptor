@@ -70,13 +70,6 @@ class Testimonial(models.Model):
         on_delete=models.SET_NULL
     )
 
-    study_plan = models.ForeignKey(
-        "quiz.StudyPlan",
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL
-    )
-
     is_approved = models.BooleanField(default=False)
     is_featured = models.BooleanField(default=False)
 

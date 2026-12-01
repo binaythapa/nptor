@@ -61,13 +61,12 @@ class LearningCatalogVerticalTests(TestCase):
             approval_status=Course.APPROVAL_APPROVED,
         )
 
-    def test_academic_catalog_excludes_certification_content(self):
+    def test_discontinued_vertical_filter_is_ignored(self):
         catalog = build_learning_catalog(
             user=self.user,
             catalog_vertical=ContentVertical.ACADEMIC_EXAM,
         )
-        titles = {item["resource"].title for item in catalog["resources"]}
-        self.assertEqual(titles, {"Academic Course"})
+        self.assertIsNone(catalog["catalog_vertical"])
 
     def test_certification_catalog_excludes_academic_content(self):
         catalog = build_learning_catalog(

@@ -70,14 +70,6 @@ from quiz.views.contextual_exam_attempt import (
     exam_review,
 )
 from quiz.views.exam_list import *
-from quiz.views.study_plan import *
-from quiz.views.government_catalog import (
-    government_catalog,
-    government_country,
-    government_body,
-    government_program,
-)
-from quiz.views.government_dashboard import government_program_dashboard
 
 from quiz.views.practice import (
     practice,
@@ -96,17 +88,10 @@ app_name = "quiz"
 urlpatterns = [
     path("", learning_marketplace, name="exam_list"),
     path("certifications/", learning_marketplace, {"catalog_vertical": "professional_certification"}, name="certifications"),
-    path("academic-entrance/", learning_marketplace, {"catalog_vertical": "academic_exam"}, name="academic_entrance"),
     path("learning/", learning_marketplace, name="learning_marketplace"),
     path("learning/domain/<slug:slug>/", learning_domain, name="learning_domain"),
     path("learning/track/<slug:slug>/", learning_track, name="learning_track"),
     path("learning/shortlist/<str:resource_type>/<int:resource_id>/", learning_shortlist_toggle, name="learning_shortlist_toggle"),
-
-    path("government-exams/", government_catalog, name="government_catalog"),
-    path("government-exams/<slug:country_slug>/", government_country, name="government_country"),
-    path("government-exams/<slug:country_slug>/<slug:body_slug>/", government_body, name="government_body"),
-    path("government-exams/<slug:country_slug>/<slug:body_slug>/<slug:program_slug>/", government_program, name="government_program"),
-    path("government-exams/<slug:country_slug>/<slug:body_slug>/<slug:program_slug>/dashboard/", government_program_dashboard, name="government_program_dashboard"),
 
     path("dashboard/", dashboard_dispatch, name="dashboard"),
     path("dashboard/admin/", admin_dashboard, name="admin_dashboard"),
@@ -204,16 +189,6 @@ urlpatterns = [
     path("ajax/discussion/delete/", delete_discussion, name="delete_discussion"),
     path("review/discussion/resolve/", resolve_discussion, name="resolve_discussion"),
     path("ajax/categories-by-domain/", ajax_categories_by_domain, name="ajax_categories_by_domain"),
-
-    path("study-plan/", study_plan_dashboard, name="study_plan_dashboard"),
-    path("study-plan/practice/", study_plan_practice, name="study_plan_practice"),
-    path("study-plan/create/", create_study_plan, name="create_study_plan"),
-    path("study-plan/clone/<int:plan_id>/", clone_study_plan, name="clone_study_plan"),
-    path("study-plan/adaptive/", create_adaptive_plan, name="create_adaptive_plan"),
-    path("study-plan/leaderboard/", study_plan_leaderboard, name="study_plan_leaderboard"),
-    path("study-plan/completed/<int:plan_id>/", study_plan_completed, name="study_plan_completed"),
-    path("study-plan/history/", study_plan_history, name="study_plan_history"),
-    path("study-plan/<int:plan_id>/", study_plan_detail, name="study_plan_detail"),
     path("practice/skip/ajax/", practice_skip_ajax, name="practice_skip_ajax"),
 ]
 

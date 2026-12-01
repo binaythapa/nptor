@@ -21,7 +21,16 @@ class GlobalDomainForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["content_vertical"].queryset = ContentVertical.objects.filter(is_active=True).order_by("name")
+        self.fields["content_vertical"].queryset = (
+            ContentVertical.objects.filter(is_active=True)
+            .exclude(
+                vertical_type__in=[
+                    ContentVertical.GOVERNMENT_EXAM,
+                    ContentVertical.ACADEMIC_EXAM,
+                ]
+            )
+            .order_by("name")
+        )
         self.fields["content_vertical"].required = False
         self.fields["content_vertical"].help_text = "Optional top-level catalog vertical."
         self.fields["slug"].help_text = "Used in URLs and must be unique among global domains."

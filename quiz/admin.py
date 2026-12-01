@@ -17,12 +17,8 @@ from .models import (
     Domain, Category, Difficulty, Question, Choice, QuestionFeedback,
     ExamTrack, Exam, TrackExam, Coupon, ExamCategoryAllocation, UserExam,
     UserAnswer, ExamUnlockLog, QuestionDiscussion, DiscussionVote,
-    DiscussionReport, QuestionQualitySignal, PaymentRecord, StudyPlan,
-    StudyPlanAnalyticsSnapshot, LeaderboardEntry,
+    DiscussionReport, QuestionQualitySignal, PaymentRecord,
 )
-
-# Load registrations for the scalable government-exam catalog.
-from . import admin_government_catalog  # noqa: F401,E402
 
 admin.site.register(Client)
 admin.site.register(DiscussionVote)
@@ -273,44 +269,6 @@ class QuestionDiscussionAdmin(admin.ModelAdmin):
         question_ids = queryset.values_list("question_id", flat=True)
         Question.objects.filter(id__in=question_ids).update(is_active=False)
         self.message_user(request, "Related questions disabled.", messages.SUCCESS)
-
-@admin.register(StudyPlan)
-class StudyPlanAdmin(admin.ModelAdmin):
-    list_display = ("id", "user", "plan_type", "domain", "is_active", "is_completed", "start_date", "extension_days")
-    list_filter = ("plan_type", "is_active", "is_completed", "domain", "start_date")
-    search_fields = ("user__username", "user__email")
-    readonly_fields = ("created_at", "question_count", "progress_summary", "question_ids_pretty")
-    ordering = ("-created_at",)
-
-    @admin.display(description="Total Questions")
-    def question_count(self, obj):
-        return len(obj.question_ids or [])
-
-    @admin.display(description="Progress")
-    def progress_summary(self, obj):
-        total_done = sum((obj.daily_progress or {}).values())
-        total_needed = obj.total_questions()
-        return f"{total_done} / {total_needed}"
-
-    @admin.display(description="First 20 Question IDs")
-    def question_ids_pretty(self, obj):
-        if not obj.question_ids:
-            return "—"
-        ids = obj.question_ids[:20]
-        suffix = " ..." if len(obj.question_ids) > 20 else ""
-        return ", ".join(map(str, ids)) + suffix
-
-@admin.register(StudyPlanAnalyticsSnapshot)
-class StudyPlanAnalyticsSnapshotAdmin(admin.ModelAdmin):
-    list_display = ("plan", "date", "accuracy", "readiness", "mastery", "predicted_score", "pass_probability", "volatility", "xp", "level")
-    list_filter = ("date",)
-    ordering = ("-date",)
-
-@admin.register(LeaderboardEntry)
-class LeaderboardEntryAdmin(admin.ModelAdmin):
-    list_display = ("user", "score", "rank", "updated_at")
-    search_fields = ("user__username", "user__email")
-    ordering = ("rank",)
 
 @admin.register(PaymentRecord)
 class PaymentRecordAdmin(admin.ModelAdmin):

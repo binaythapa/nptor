@@ -31,7 +31,6 @@ jobs:
       DB_USER: root
       DB_PASSWORD: root
       DB_HOST: 127.0.0.1
-      CV_AI_PROVIDER: none
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

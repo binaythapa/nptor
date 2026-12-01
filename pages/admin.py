@@ -59,7 +59,6 @@ class TestimonialAdmin(admin.ModelAdmin):
         "user",
         "exam_track",
         "course",
-        "study_plan",
         "rating",
         "is_approved",
         "is_featured",
@@ -73,7 +72,6 @@ class TestimonialAdmin(admin.ModelAdmin):
         "rating",
         "exam_track",
         "course",
-        "study_plan",
         "created_at",
     )
 
@@ -100,7 +98,7 @@ class TestimonialAdmin(admin.ModelAdmin):
             "fields": ("message", "rating")
         }),
         ("Related To", {
-            "fields": ("exam_track", "course", "study_plan")
+            "fields": ("exam_track", "course")
         }),
         ("Status", {
             "fields": ("is_approved", "is_featured")

@@ -72,9 +72,8 @@ from quiz.forms import *
 from quiz.models import (
     Exam,
     ExamTrack,
-    UserExam,    
+    UserExam,
     Coupon,
-    StudyPlan,
 )
 
 from quiz.services.access import can_access_exam

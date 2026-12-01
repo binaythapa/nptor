@@ -27,7 +27,6 @@ urlpatterns = [
     path("social/", include("allauth.urls")),
     path("quiz/", include("quiz.urls")),
     path("courses/", include("courses.urls")),
-    path("cv/", include("cv.urls")),
     path("store/", include("store.urls")),
     path("store/cart/", include("cart.urls")),
     path("store/vendors/", include("vendors.urls")),

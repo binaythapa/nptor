@@ -18,7 +18,6 @@
     <ul class="menu-list">
       <li><a href="{% if not is_from_course %}{% url 'quiz:practice' %}{% else %}javascript:void(0);{% endif %}" class="{% if is_from_course %}is-disabled{% endif %}"><span class="nav-icon"><i class="fa fa-pen-to-square"></i></span><span class="nav-label">Practice</span><span class="nav-badge success">Start</span></a></li>
       <li><a href="{% if not is_from_course %}{% url 'quiz:practice_express' %}{% else %}javascript:void(0);{% endif %}" class="{% if is_from_course %}is-disabled{% endif %}"><span class="nav-icon"><i class="fa fa-bolt"></i></span><span class="nav-label">Express</span><span class="nav-badge warning">Test</span></a></li>
-      {% if user.is_authenticated %}<li><a href="{% if not is_from_course %}{% url 'quiz:study_plan_dashboard' %}{% else %}javascript:void(0);{% endif %}" class="{% if is_from_course %}is-disabled{% endif %}"><span class="nav-icon"><i class="fa fa-calendar-check"></i></span><span class="nav-label">Study Plan</span><span class="nav-badge primary">Structured</span></a></li>{% endif %}
     </ul>
     {% if user.is_authenticated %}
     <p class="menu-label">My Content</p><ul class="menu-list"><li><a href="{% if not is_from_course %}{% url 'quiz:learning_hub' %}{% else %}javascript:void(0);{% endif %}" class="{% if is_from_course %}is-disabled{% endif %}"><span class="nav-icon"><i class="fa fa-book-open"></i></span><span class="nav-label">My Learning</span><span class="nav-badge link">My Hub</span></a></li></ul>
@@ -26,11 +25,8 @@
     <p class="menu-label">Explore</p>
     <ul class="menu-list">
       <li><a href="{% if not is_from_course %}{% url 'quiz:certifications' %}{% else %}javascript:void(0);{% endif %}" class="{% if is_from_course %}is-disabled{% endif %}"><span class="nav-icon"><i class="fa fa-graduation-cap"></i></span><span class="nav-label">Certifications</span><span class="nav-badge link">Prepare</span></a></li>
-      <li><a href="{% if not is_from_course %}{% url 'quiz:government_catalog' %}{% else %}javascript:void(0);{% endif %}" class="{% if is_from_course %}is-disabled{% endif %}"><span class="nav-icon"><i class="fa fa-landmark"></i></span><span class="nav-label">Government Exams</span><span class="nav-badge info">Explore</span></a></li>
-      <li><a href="{% if not is_from_course %}{% url 'quiz:academic_entrance' %}{% else %}javascript:void(0);{% endif %}" class="{% if is_from_course %}is-disabled{% endif %}"><span class="nav-icon"><i class="fa fa-book-open-reader"></i></span><span class="nav-label">Academic &amp; Entrance</span><span class="nav-badge info">Explore</span></a></li>
+      <li><a href="{% if not is_from_course %}{% url 'courses:course_list' %}{% else %}javascript:void(0);{% endif %}" class="{% if is_from_course %}is-disabled{% endif %}"><span class="nav-icon"><i class="fa fa-chalkboard-user"></i></span><span class="nav-label">Courses</span><span class="nav-badge info">Browse</span></a></li>
     </ul>
-    <p class="menu-label">Career</p>
-    <ul class="menu-list"><li><a href="{% if not is_from_course %}{% url 'cv:dashboard' %}{% else %}javascript:void(0);{% endif %}" class="{% if is_from_course %}is-disabled{% endif %}"><span class="nav-icon"><i class="fa fa-file-lines"></i></span><span class="nav-label">Create CV</span><span class="nav-badge primary">AI</span></a></li></ul>
     <p class="menu-label">Store</p>
     <ul class="menu-list"><li><a href="{% if not is_from_course %}{% url 'store:product_list' %}{% else %}javascript:void(0);{% endif %}" class="{% if is_from_course %}is-disabled{% endif %}"><span class="nav-icon"><i class="fa fa-bag-shopping"></i></span><span class="nav-label">Store</span><span class="nav-badge success">Shop</span></a></li></ul>
     {% if user.is_authenticated %}

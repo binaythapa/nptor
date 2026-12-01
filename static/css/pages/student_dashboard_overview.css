@@ -510,21 +510,8 @@ html[data-theme="dark"] .student-overview-actions small,
 }
 
 /* =====================================================
-   PHASE 4: STUDY PLAN, HABIT CALENDAR & COURSE ENHANCEMENTS
+   PHASE 4: HABIT CALENDAR & COURSE ENHANCEMENTS
    ===================================================== */
-
-.student-study-plan-card {
-  border: 1px solid var(--nptor-border, #e2e8f0);
-  border-radius: var(--nptor-radius-lg, 14px);
-  padding: 1.5rem;
-  background: linear-gradient(135deg, var(--nptor-surface, #ffffff), var(--nptor-surface-soft, #f8fafc));
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.student-study-plan-card:hover {
-  border-color: var(--nptor-primary, #4338ca);
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
-}
 
 .student-habit-card {
   border: 1px solid var(--nptor-border, #e2e8f0);
@@ -576,7 +563,6 @@ html[data-theme="dark"] .student-overview-actions small,
 }
 
 /* Dark mode adaptations */
-html[data-theme="dark"] .student-study-plan-card,
 html[data-theme="dark"] .student-habit-card,
 html[data-theme="dark"] .student-course-card {
   background: var(--nptor-surface, #1e293b);

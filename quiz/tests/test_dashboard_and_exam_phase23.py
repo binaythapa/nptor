@@ -15,7 +15,6 @@ from quiz.models import (
     Domain,
     Exam,
     Question,
-    StudyPlan,
     UserAnswer,
     UserExam,
 )
@@ -309,23 +308,10 @@ class DashboardAndExamPhase23Tests(TestCase):
     # =========================================================
 
     def test_student_dashboard_centralized_aggregation(self):
-        """Verify student dashboard aggregates active study plan, streak, enrolled courses, and pending tasks."""
+        """Verify student dashboard aggregates streak, enrolled courses, and pending tasks without retired study plans."""
         self.client.login(username="student_p23", password=self.password)
 
-        # 1. Create an active study plan for user
-        plan = StudyPlan.objects.create(
-            user=self.user,
-            exam=self.exam,
-            plan_type=StudyPlan.PLAN_15,
-            total_days=15,
-            questions_per_day=10,
-            question_ids=list(range(1, 151)),
-            daily_progress={"0": 4},  # 4 of 10 done today
-            start_date=timezone.now().date(),
-            is_active=True,
-        )
-
-        # 2. Create streak record
+        # 1. Create streak record
         UserPracticeStreak.objects.create(
             user=self.user,
             current_streak=5,
@@ -333,27 +319,18 @@ class DashboardAndExamPhase23Tests(TestCase):
             last_activity_date=timezone.now().date(),
         )
 
-        # 3. Create course enrollment
+        # 2. Create course enrollment
         CourseEnrollment.objects.create(
             user=self.user,
             course=self.course_physics,
             is_active=True,
         )
 
-        # 4. Request centralized dashboard
+        # 3. Request centralized dashboard
         response = self.client.get(reverse("quiz:student_dashboard"))
         self.assertEqual(response.status_code, 200)
-
-        # Verify Active Study Plan in context & HTML
-        study_plan_data = response.context["study_plan_data"]
-        self.assertIsNotNone(study_plan_data)
-        self.assertEqual(study_plan_data["day_number"], 1)
-        self.assertEqual(study_plan_data["today_completed"], 4)
-        self.assertEqual(study_plan_data["today_target"], 10)
-        self.assertEqual(study_plan_data["today_percent"], 40)
-        self.assertFalse(study_plan_data["is_today_completed"])
-        self.assertContains(response, "Active Study Plan")
-        self.assertContains(response, self.exam.title)
+        self.assertNotIn("study_plan_data", response.context)
+        self.assertNotContains(response, "Active Study Plan")
 
         # Verify Streak Summary in context & HTML
         streak = response.context["streak_summary"]
@@ -370,7 +347,7 @@ class DashboardAndExamPhase23Tests(TestCase):
         # Verify Pending Tasks in context
         pending = response.context["pending_tasks"]
         self.assertTrue(any("Resume Exam" in t["title"] for t in pending))
-        self.assertTrue(any("Study Plan Mission" in t["title"] for t in pending))
+        self.assertFalse(any("Study Plan Mission" in t["title"] for t in pending))
 
     # =========================================================
     # USER ISOLATION TESTS

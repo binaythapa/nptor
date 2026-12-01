@@ -95,38 +95,6 @@ def student_dashboard(request):
     streak_summary = get_student_streak_summary(user)
 
     # =========================================================
-    # ACTIVE STUDY PLAN & TODAY'S MISSION
-    # =========================================================
-    active_study_plan = user.study_plans.filter(is_active=True).first()
-    study_plan_data = None
-    if active_study_plan:
-        day_index = active_study_plan.get_day_index()
-        current_day_number = min(max(1, day_index + 1), active_study_plan.total_plan_days())
-        today_completed = active_study_plan.daily_progress.get(str(day_index), 0)
-        today_target = active_study_plan.questions_per_day
-        today_percent = min(100, int((today_completed / today_target) * 100)) if today_target else 0
-        is_today_completed = today_completed >= today_target
-        completed_days = active_study_plan.get_completed_days_count()
-        overall_percent = min(100, int((completed_days / max(1, active_study_plan.total_days)) * 100))
-        target_name = (
-            active_study_plan.exam.title
-            if active_study_plan.exam
-            else (active_study_plan.domain.name if active_study_plan.domain else "Target Certification")
-        )
-        study_plan_data = {
-            "plan": active_study_plan,
-            "day_number": current_day_number,
-            "total_days": active_study_plan.total_plan_days(),
-            "today_completed": today_completed,
-            "today_target": today_target,
-            "today_percent": today_percent,
-            "is_today_completed": is_today_completed,
-            "completed_days": completed_days,
-            "overall_percent": overall_percent,
-            "target_name": target_name,
-        }
-
-    # =========================================================
     # ACTIVE SUBSCRIPTIONS & ENTITLEMENTS
     # =========================================================
     active_subscriptions = list(
@@ -165,17 +133,6 @@ def student_dashboard(request):
             "icon": "fa-clock",
         })
 
-    if study_plan_data and not study_plan_data["is_today_completed"]:
-        pending_tasks.append({
-            "title": f"Today's Study Plan Mission (Day {study_plan_data['day_number']})",
-            "description": f"{study_plan_data['today_completed']} of {study_plan_data['today_target']} questions completed today",
-            "action_url": "/quiz/study-plan/practice/",
-            "action_label": "Continue Mission",
-            "badge": "Daily Goal",
-            "badge_class": "is-info",
-            "icon": "fa-list-check",
-        })
-
     if not streak_summary.get("is_active_today", False):
         pending_tasks.append({
             "title": "Practice to maintain your daily streak",
@@ -212,7 +169,6 @@ def student_dashboard(request):
             "enrolled_courses": enrolled_courses,
             "recent_results": recent_results,
             "streak_summary": streak_summary,
-            "study_plan_data": study_plan_data,
             "active_subscriptions": active_subscriptions,
             "active_access_records": active_access_records,
             "pending_tasks": pending_tasks,

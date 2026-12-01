@@ -17,7 +17,10 @@ VALID_RESOURCE_TYPES = {"all", "courses", "tracks"}
 VALID_ACCESS_FILTERS = {"", "owned", "available"}
 VALID_PRICING_FILTERS = {"", "free", "premium"}
 VALID_DOMAIN_SORTS = {"az", "za"}
-VALID_CATALOG_VERTICALS = {value for value, _ in ContentVertical.TYPE_CHOICES}
+VALID_CATALOG_VERTICALS = {
+    ContentVertical.PROFESSIONAL_CERTIFICATION,
+    ContentVertical.SKILL_ASSESSMENT,
+}
 
 
 def _public_courses():

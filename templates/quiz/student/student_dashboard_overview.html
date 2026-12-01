@@ -33,59 +33,6 @@
   </section>
   {% endif %}
 
-  <!-- ================= ACTIVE STUDY PLAN & TODAY'S MISSION ================= -->
-  <section class="student-overview-section mb-4" aria-label="Study plan mission">
-    <div class="student-study-plan-card">
-      {% if study_plan_data %}
-        <div class="is-flex is-justify-content-space-between is-align-items-center mb-2" style="flex-wrap: wrap; gap: 8px;">
-          <div>
-            <span class="is-size-7 has-text-primary font-weight-bold" style="text-transform: uppercase; letter-spacing: 0.05em;">
-              🎯 Active Study Plan · Day {{ study_plan_data.day_number }} of {{ study_plan_data.total_days }}
-            </span>
-            <h2 class="title is-5 mb-0">{{ study_plan_data.target_name }}</h2>
-          </div>
-          <div>
-            {% if study_plan_data.is_today_completed %}
-              <span class="tag is-success is-light font-weight-bold">✓ Today's Mission Accomplished!</span>
-            {% else %}
-              <span class="tag is-info is-light font-weight-bold">{{ study_plan_data.today_completed }}/{{ study_plan_data.today_target }} Questions Done</span>
-            {% endif %}
-          </div>
-        </div>
-
-        <p class="is-size-7 has-text-grey mb-2">
-          Daily Target: <strong>{{ study_plan_data.today_target }} questions</strong> · Overall Schedule Completion: <strong>{{ study_plan_data.completed_days }}/{{ study_plan_data.total_days }} days</strong> ({{ study_plan_data.overall_percent }}%)
-        </p>
-
-        <progress class="progress {% if study_plan_data.is_today_completed %}is-success{% else %}is-primary{% endif %} is-small mb-3" value="{{ study_plan_data.today_percent }}" max="100">
-          {{ study_plan_data.today_percent }}%
-        </progress>
-
-        <div class="is-flex is-justify-content-space-between is-align-items-center pt-2" style="border-top: 1px solid #f0f0f0;">
-          <a href="{% url 'quiz:study_plan_dashboard' %}" class="is-size-7 has-text-grey font-weight-bold">
-            View Full 15-Day Schedule →
-          </a>
-          <a href="{% url 'quiz:study_plan_practice' %}" class="button is-small is-primary font-weight-bold">
-            {% if study_plan_data.is_today_completed %}Review Today's Questions →{% else %}Continue Today's Mission →{% endif %}
-          </a>
-        </div>
-      {% else %}
-        <div class="is-flex is-justify-content-space-between is-align-items-center" style="flex-wrap: wrap; gap: 12px;">
-          <div>
-            <span class="is-size-7 has-text-primary font-weight-bold" style="text-transform: uppercase; letter-spacing: 0.05em;">
-              🎯 15-Day Study Plan
-            </span>
-            <h2 class="title is-6 mb-1">Set a structured daily study schedule</h2>
-            <p class="is-size-7 has-text-grey">Choose your target exam or domain and complete a daily balanced question mission.</p>
-          </div>
-          <a href="{% url 'quiz:create_study_plan' %}" class="button is-small is-primary">
-            Create Study Plan →
-          </a>
-        </div>
-      {% endif %}
-    </div>
-  </section>
-
   <!-- ================= PENDING & UPCOMING TASKS ================= -->
   {% if pending_tasks %}
   <section class="student-overview-section mb-4" aria-label="Pending and upcoming tasks">
@@ -347,7 +294,7 @@
   <section class="student-overview-actions">
     <a href="{% url 'quiz:practice' %}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span><strong>Practice</strong><small>Improve your skills</small></span></a>
     <a href="{% url 'quiz:exam_list' %}"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><span><strong>Certifications</strong><small>Prepare for certification exams</small></span></a>
-    <a href="{% url 'quiz:government_catalog' %}"><i class="fa-solid fa-landmark" aria-hidden="true"></i><span><strong>Government Exams</strong><small>Explore government exam preparation</small></span></a>
+    <a href="{% url 'courses:course_list' %}"><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i><span><strong>Courses</strong><small>Explore courses &amp; lessons</small></span></a>
     <a href="{% url 'subscriptions:subscription_history' %}"><i class="fa-solid fa-receipt" aria-hidden="true"></i><span><strong>Subscriptions</strong><small>Manage plans &amp; entitlements</small></span></a>
   </section>
 </div>

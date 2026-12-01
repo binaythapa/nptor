@@ -55,7 +55,6 @@ INSTALLED_APPS = [
     "organizations",
     "subscriptions",
     "payments",
-    "cv.apps.CVConfig",
     "vendors",
     "store",
     "cart",

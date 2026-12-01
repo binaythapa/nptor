@@ -28,13 +28,13 @@ class HomePageRedesignTests(TestCase):
         self.assertEqual(response["Location"], reverse("quiz:dashboard"))
 
     def test_compact_hero_content(self):
-        """Hero must present the exact requested headline, supporting copy, and CTAs."""
+        """Hero must present the requested headline, supporting copy, and CTAs without retired features."""
         response = self.client.get(reverse("pages:home"))
         content = response.content.decode("utf-8")
 
         self.assertIn("Everything you need to move forward.", content)
         self.assertIn(
-            "Practice skills, prepare for exams, explore courses, and build your career with NPTOR.",
+            "Practice skills, prepare for exams, and explore courses with NPTOR.",
             content,
         )
         self.assertIn("Start Practicing", content)
@@ -43,7 +43,7 @@ class HomePageRedesignTests(TestCase):
         self.assertIn("#services", content)
 
     def test_service_grid_cards_and_links(self):
-        """Service grid must include the exact 6 service cards with accurate URLs."""
+        """Service grid must include retained service cards and exclude retired features."""
         response = self.client.get(reverse("pages:home"))
         content = response.content.decode("utf-8")
 
@@ -57,21 +57,17 @@ class HomePageRedesignTests(TestCase):
         self.assertIn("Certification Prep", content)
         self.assertIn(reverse("quiz:certifications"), content)
 
-        # 3. Government Exams
-        self.assertIn("Government Exams", content)
-        self.assertIn(reverse("quiz:government_catalog"), content)
-
-        # 4. Academic & Entrance
-        self.assertIn("Academic &amp; Entrance", content)
-        self.assertIn(reverse("quiz:academic_entrance"), content)
-
-        # 5. Courses & Organizations
+        # 3. Courses & Organizations
         self.assertIn("Courses &amp; Organizations", content)
         self.assertIn(reverse("courses:course_list"), content)
 
-        # 6. AI CV Builder
-        self.assertIn("AI CV Builder", content)
-        self.assertIn(reverse("cv:dashboard"), content)
+        # Retired features must not appear
+        self.assertNotIn("Government Exams", content)
+        self.assertNotIn("Academic &amp; Entrance", content)
+        self.assertNotIn("AI CV Builder", content)
+        self.assertNotIn("/quiz/government-exams/", content)
+        self.assertNotIn("/quiz/academic-entrance/", content)
+        self.assertNotIn("/cv/", content)
 
     def test_store_visibility_banner_and_link(self):
         """Homepage must feature a distinct NPTOR Store entry with shopping bag icon and link to catalog."""

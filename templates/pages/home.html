@@ -12,9 +12,9 @@
   <!-- 1. Compact Hero Section -->
   <section class="nptor-section nptor-hero-section">
     <div class="nptor-container nptor-hero has-text-centered">
-      <span class="nptor-eyebrow">LEARNING • EXAMS • COURSES • CAREER</span>
+      <span class="nptor-eyebrow">LEARNING • EXAMS • COURSES</span>
       <h1 class="nptor-hero-title">Everything you need to move forward.</h1>
-      <p class="nptor-hero-subtitle">Practice skills, prepare for exams, explore courses, and build your career with NPTOR.</p>
+      <p class="nptor-hero-subtitle">Practice skills, prepare for exams, and explore courses with NPTOR.</p>
       <div class="buttons is-centered mt-5">
         <a href="{% url 'quiz:practice' %}" class="button is-primary is-medium">
           <span class="icon"><i class="fa fa-pen-to-square"></i></span>
@@ -68,37 +68,7 @@
           </div>
         </div>
 
-        <!-- 3. Government Exams -->
-        <div class="nptor-card nptor-service-card">
-          <div class="nptor-service-icon">
-            <i class="fa fa-landmark"></i>
-          </div>
-          <h3 class="title is-4 mb-2">Government Exams</h3>
-          <p class="mb-4">Government examination preparation with structured country, body, and program curriculum catalogs.</p>
-          <div class="mt-auto">
-            <a href="{% url 'quiz:government_catalog' %}" class="button is-primary is-light is-fullwidth">
-              <span>View Government Exams</span>
-              <span class="icon is-small ml-1"><i class="fa fa-arrow-right"></i></span>
-            </a>
-          </div>
-        </div>
-
-        <!-- 4. Academic & Entrance -->
-        <div class="nptor-card nptor-service-card">
-          <div class="nptor-service-icon">
-            <i class="fa fa-graduation-cap"></i>
-          </div>
-          <h3 class="title is-4 mb-2">Academic &amp; Entrance</h3>
-          <p class="mb-4">Academic and entrance exam preparation designed to strengthen core subject knowledge and exam readiness.</p>
-          <div class="mt-auto">
-            <a href="{% url 'quiz:academic_entrance' %}" class="button is-primary is-light is-fullwidth">
-              <span>Explore Entrance Tests</span>
-              <span class="icon is-small ml-1"><i class="fa fa-arrow-right"></i></span>
-            </a>
-          </div>
-        </div>
-
-        <!-- 5. Courses & Organizations -->
+        <!-- 3. Courses & Organizations -->
         <div class="nptor-card nptor-service-card">
           <div class="nptor-service-icon">
             <i class="fa fa-chalkboard-user"></i>
@@ -108,21 +78,6 @@
           <div class="mt-auto">
             <a href="{% url 'courses:course_list' %}" class="button is-primary is-light is-fullwidth">
               <span>Browse Courses</span>
-              <span class="icon is-small ml-1"><i class="fa fa-arrow-right"></i></span>
-            </a>
-          </div>
-        </div>
-
-        <!-- 6. AI CV Builder -->
-        <div class="nptor-card nptor-service-card">
-          <div class="nptor-service-icon">
-            <i class="fa fa-file-lines"></i>
-          </div>
-          <h3 class="title is-4 mb-2">AI CV Builder</h3>
-          <p class="mb-4">CV creation powered by intelligent writing assistance, professional template rendering, and ATS optimization.</p>
-          <div class="mt-auto">
-            <a href="{% url 'cv:dashboard' %}" class="button is-primary is-light is-fullwidth">
-              <span>Build Your CV</span>
               <span class="icon is-small ml-1"><i class="fa fa-arrow-right"></i></span>
             </a>
           </div>

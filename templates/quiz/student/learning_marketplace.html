@@ -7,8 +7,8 @@
 <main class="learning-marketplace" aria-labelledby="marketplace-title">
   <section class="marketplace-hero">
     <span class="marketplace-kicker">{% if catalog_vertical_label %}{{ catalog_vertical_label|upper }} CATALOG{% else %}LEARNING MARKETPLACE{% endif %}</span>
-    <h1 id="marketplace-title">{% if catalog_vertical == 'academic_exam' %}Academic &amp; Entrance Preparation{% elif catalog_vertical == 'professional_certification' %}Professional Certifications{% else %}Learn, Practice, Certify{% endif %}</h1>
-    <p>{% if catalog_vertical == 'academic_exam' %}Explore courses and structured preparation tracks for academic and entrance goals.{% elif catalog_vertical == 'professional_certification' %}Explore courses and structured certification tracks for professional credentials.{% else %}Find the right course or structured track for your next goal.{% endif %}</p>
+    <h1 id="marketplace-title">{% if catalog_vertical == 'professional_certification' %}Professional Certifications{% else %}Learn, Practice, Certify{% endif %}</h1>
+    <p>{% if catalog_vertical == 'professional_certification' %}Explore courses and structured certification tracks for professional credentials.{% else %}Find the right course or structured track for your next goal.{% endif %}</p>
     <form class="marketplace-search" method="get" role="search">
       <label class="sr-only" for="marketplace-search-input">Search courses and tracks</label>
       <input id="marketplace-search-input" name="q" value="{{ query }}" placeholder="Search courses, tracks..." autocomplete="off">
