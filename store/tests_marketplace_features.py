@@ -30,6 +30,7 @@ class StoreMarketplaceFeaturesTests(TestCase):
             slug="ktm-apparel-gear",
             business_email="ktm@example.com",
             business_phone="+977-9800000001",
+            status=VendorProfile.STATUS_ACTIVE,
         )
 
         self.cat_shoes = Category.objects.create(name="Shoes & Footwear", slug="shoes")

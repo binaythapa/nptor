@@ -307,6 +307,7 @@ class StoreProductDetailUIAndMarkdownTests(TestCase):
             slug="quality-stationers",
             business_email="sales@stationers.com",
             business_phone="+977-9800000000",
+            status=VendorProfile.STATUS_ACTIVE,
         )
         self.markdown_description = (
             "### Overview\n"
@@ -504,3 +505,77 @@ class StoreDemonstrationCatalogTests(TestCase):
         # Markdown parsed
         self.assertContains(res, '<h4 class="title is-6 mb-2 mt-4">High Performance</h4>')
         self.assertContains(res, "<li>Lightweight foam</li>")
+
+
+class StoreSelectorAndVendorFilteringTests(TestCase):
+    def setUp(self):
+        self.seller_ok = User.objects.create_user(username="ok_seller", email="ok@example.com", password="pass")
+        self.seller_bad = User.objects.create_user(username="bad_seller", email="bad@example.com", password="pass")
+        self.vendor_active = VendorProfile.objects.create(
+            user=self.seller_ok,
+            store_name="Active Storefront",
+            slug="active-storefront",
+            status=VendorProfile.STATUS_ACTIVE,
+        )
+        self.vendor_suspended = VendorProfile.objects.create(
+            user=self.seller_bad,
+            store_name="Suspended Storefront",
+            slug="suspended-storefront",
+            status=VendorProfile.STATUS_SUSPENDED,
+        )
+        self.cat = Category.objects.create(name="Store Filter Cat", slug="store-filter-cat", is_active=True)
+
+        self.active_prod = Product.objects.create(
+            vendor=self.vendor_active,
+            title="Approved Active Item",
+            slug="approved-active-item",
+            category=self.cat,
+            product_type=Product.TYPE_DIGITAL,
+            approval_status=Product.STATUS_APPROVED,
+            is_active=True,
+        )
+        ProductVariant.objects.create(
+            product=self.active_prod,
+            sku="ACT-DIG-1",
+            price=Decimal("300.00"),
+            compare_at_price=Decimal("450.00"),
+            is_active=True,
+        )
+
+        self.suspended_prod = Product.objects.create(
+            vendor=self.vendor_suspended,
+            title="Suspended Vendor Hidden Item",
+            slug="suspended-vendor-hidden-item",
+            category=self.cat,
+            product_type=Product.TYPE_PHYSICAL,
+            approval_status=Product.STATUS_APPROVED,
+            is_active=True,
+        )
+        ProductVariant.objects.create(
+            product=self.suspended_prod,
+            sku="SUSP-PHY-1",
+            price=Decimal("900.00"),
+            is_active=True,
+        )
+
+    def test_store_catalog_and_detail_exclude_suspended_vendor(self):
+        list_res = self.client.get(reverse("store:product_list"))
+        self.assertEqual(list_res.status_code, 200)
+        self.assertContains(list_res, "Approved Active Item")
+        self.assertNotContains(list_res, "Suspended Vendor Hidden Item")
+
+        detail_res = self.client.get(reverse("store:product_detail", args=[self.suspended_prod.slug]))
+        self.assertEqual(detail_res.status_code, 403)
+
+    def test_store_catalog_deals_digital_and_vendor_filters(self):
+        deals_res = self.client.get(reverse("store:product_list"), {"deals": "1"})
+        self.assertEqual(deals_res.status_code, 200)
+        self.assertContains(deals_res, "Approved Active Item")
+
+        digital_res = self.client.get(reverse("store:product_list"), {"product_type": "digital"})
+        self.assertEqual(digital_res.status_code, 200)
+        self.assertContains(digital_res, "Approved Active Item")
+
+        vendor_res = self.client.get(reverse("store:product_list"), {"vendor": self.vendor_active.slug})
+        self.assertEqual(vendor_res.status_code, 200)
+        self.assertContains(vendor_res, "Approved Active Item")

@@ -1,48 +1,37 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth import get_user_model
 from django.contrib import messages
 
 from quiz.models import Question, Exam, ExamTrack
-from pages.models import Testimonial, Feedback
+from pages.models import Feedback
 from courses.models import Course
+from store.models import Wishlist
+from store.selectors import (
+    get_active_root_categories,
+    get_homepage_marketplace_context,
+)
 from .forms import TestimonialForm
-
-User = get_user_model()
-
-# Keep homepage payloads bounded regardless of catalogue size.
-HOMEPAGE_LIMIT = 6
 
 
 def home(request):
-    """Render the public homepage or route authenticated users to their dashboard."""
-    if request.user.is_authenticated:
-        return redirect("quiz:dashboard")
+    """Render the NPTOR e-commerce-first marketplace homepage with integrated education."""
+    root_categories = get_active_root_categories(request)
+    marketplace_context = get_homepage_marketplace_context(request, root_categories)
 
-    total_questions = Question.objects.active().count()
-    total_exams = Exam.objects.filter(is_published=True).count()
-    total_tracks = ExamTrack.objects.filter(is_active=True).count()
-    total_students = User.objects.count()
+    user_wishlist_ids = set()
+    if request.user.is_authenticated:
+        user_wishlist_ids = set(
+            Wishlist.objects.filter(user=request.user).values_list("product_id", flat=True)
+        )
 
     context = {
-        "testimonials": Testimonial.objects.filter(
-            is_approved=True,
-            is_featured=True,
-        ).order_by("-created_at")[:6],
-        "total_questions": total_questions,
-        "total_exams": total_exams,
-        "total_tracks": total_tracks,
-        "total_students": total_students,
-        "courses": Course.objects.filter(
-            is_published=True,
-            is_public=True,
-        ).order_by("-created_at")[:HOMEPAGE_LIMIT],
-        "exam_tracks": ExamTrack.objects.filter(
-            is_active=True,
-        ).order_by("-created_at")[:HOMEPAGE_LIMIT],
-        "latest_exams": Exam.objects.filter(
-            is_published=True,
-        ).select_related("organization").order_by("-created_at")[:HOMEPAGE_LIMIT],
+        **marketplace_context,
+        "is_marketplace_home": True,
+        "user_wishlist_ids": user_wishlist_ids,
+        "total_questions": Question.objects.active().count(),
+        "total_exams": Exam.objects.filter(is_published=True).count(),
+        "total_tracks": ExamTrack.objects.filter(is_active=True).count(),
+        "total_courses": Course.objects.filter(is_published=True, is_public=True).count(),
     }
     return render(request, "pages/home.html", context)
 

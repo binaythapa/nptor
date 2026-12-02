@@ -36,7 +36,7 @@
   </div>
 
   <!-- Standard Footer -->
-  {% include "layouts/student/footer.html" %}
+  {% include "layouts/store/footer.html" %}
 
   {% if user.is_authenticated %}
     <form id="logout-form" method="post" action="{% url 'accounts:logout' %}" style="display:none;">
@@ -74,7 +74,35 @@ function closeLogoutModal() {
   if (modal) modal.classList.remove("is-active");
 }
 document.addEventListener("keydown", function (event) {
-  if (event.key === "Escape") closeLogoutModal();
+  if (event.key === "Escape") {
+    closeLogoutModal();
+    const drawer = document.getElementById("store-mobile-drawer");
+    const toggle = document.getElementById("store-mobile-nav-toggle");
+    if (drawer && !drawer.hidden) {
+      drawer.hidden = true;
+      drawer.setAttribute("aria-hidden", "true");
+      if (toggle) toggle.setAttribute("aria-expanded", "false");
+    }
+  }
+});
+document.addEventListener("DOMContentLoaded", function () {
+  const toggle = document.getElementById("store-mobile-nav-toggle");
+  const closeBtn = document.getElementById("store-mobile-nav-close");
+  const drawer = document.getElementById("store-mobile-drawer");
+  if (!toggle || !drawer) return;
+  function setDrawerOpen(isOpen) {
+    drawer.hidden = !isOpen;
+    drawer.setAttribute("aria-hidden", String(!isOpen));
+    toggle.setAttribute("aria-expanded", String(isOpen));
+  }
+  toggle.addEventListener("click", function () {
+    setDrawerOpen(drawer.hidden);
+  });
+  if (closeBtn) {
+    closeBtn.addEventListener("click", function () {
+      setDrawerOpen(false);
+    });
+  }
 });
 </script>
 {% block extra_js %}{% endblock %}

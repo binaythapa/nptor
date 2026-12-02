@@ -1,0 +1,122 @@
+{% load static store_tags %}
+{% with v=p.variants.all.0 %}
+  <div class="column is-3-widescreen is-4-desktop is-6-tablet is-6-mobile store-grid-col">
+    <article class="card store-product-card h-100">
+      <div class="store-card-thumb has-text-centered pos-relative">
+        <a href="{% url 'store:product_detail' p.slug %}" class="store-card-thumb-link" aria-label="{{ p.title }}">
+          {% if p.primary_image %}
+            <img
+              src="{{ p.primary_image.image.url }}"
+              alt="{{ p.primary_image.alt_text|default:p.title }}"
+              class="store-card-img"
+              width="320"
+              height="240"
+              loading="lazy"
+              decoding="async"
+            >
+          {% else %}
+            <span class="store-card-icon-fallback" aria-hidden="true">
+              <i class="fas {{ p.category.name|category_icon|default:'fa-box-open' }}"></i>
+            </span>
+          {% endif %}
+        </a>
+
+        <div class="store-card-badges-top">
+          {% if v and v.compare_at_price %}
+            {% with discount_pct=v.price|discount_percentage:v.compare_at_price %}
+              {% if discount_pct > 0 %}
+                <span class="store-badge-discount">-{{ discount_pct }}%</span>
+              {% endif %}
+            {% endwith %}
+          {% endif %}
+          {% if p.is_digital %}
+            <span class="store-badge-type is-digital"><i class="fa fa-cloud-arrow-down mr-1" aria-hidden="true"></i>Digital</span>
+          {% else %}
+            <span class="store-badge-type is-physical"><i class="fa fa-box mr-1" aria-hidden="true"></i>Physical</span>
+          {% endif %}
+        </div>
+
+        {% if request.user.is_authenticated %}
+          <a
+            href="{% url 'store:wishlist_toggle' p.id %}"
+            class="store-card-wishlist-btn {% if p.id in user_wishlist_ids %}is-active{% endif %}"
+            title="{% if p.id in user_wishlist_ids %}Remove from Wishlist{% else %}Add to Wishlist{% endif %}"
+            aria-label="{% if p.id in user_wishlist_ids %}Remove {{ p.title }} from Wishlist{% else %}Add {{ p.title }} to Wishlist{% endif %}"
+          >
+            <i class="{% if p.id in user_wishlist_ids %}fas fa-heart has-text-danger{% else %}far fa-heart{% endif %}" aria-hidden="true"></i>
+          </a>
+        {% endif %}
+      </div>
+
+      <div class="card-content store-card-body">
+        <div class="tags mb-2 store-card-meta-tags">
+          <span class="tag is-light">{{ p.category.name }}</span>
+          {% if p.is_digital %}
+            <span class="tag is-info is-light">Instant</span>
+          {% elif p.is_cod_eligible %}
+            <span class="tag is-success is-light">COD Eligible</span>
+          {% endif %}
+        </div>
+
+        <h3 class="title is-6 mb-2 store-product-title">
+          <a href="{% url 'store:product_detail' p.slug %}">{{ p.title }}</a>
+        </h3>
+
+        <div class="is-size-7 mb-2 store-card-rating">
+          {% if p.average_rating %}
+            <span class="store-stars mr-1" aria-label="Rated {{ p.average_rating }} out of 5">
+              {% for filled in p.average_rating|star_range %}
+                <i class="{% if filled %}fas fa-star has-text-warning is-size-7{% else %}far fa-star has-text-grey-lighter is-size-7{% endif %}" aria-hidden="true"></i>
+              {% endfor %}
+            </span>
+            <span class="has-text-weight-bold">{{ p.average_rating }}</span>
+            <span class="has-text-grey">({{ p.review_count }})</span>
+          {% else %}
+            <span class="has-text-grey is-size-7">New listing</span>
+          {% endif %}
+        </div>
+
+        <p class="has-text-grey is-size-7 mb-2 store-card-seller">
+          {% if p.vendor %}
+            Sold by:
+            <a href="{% url 'store:product_list' %}?vendor={{ p.vendor.slug }}" class="has-text-weight-semibold has-text-grey-dark">
+              {{ p.vendor.store_name }}
+            </a>
+          {% else %}
+            <span class="store-official-attribution">
+              <i class="fa fa-circle-check has-text-primary mr-1" aria-hidden="true"></i><strong>NPTOR Official</strong>
+            </span>
+          {% endif %}
+        </p>
+
+        <div class="store-price-stock-row mt-auto mb-0">
+          <div class="store-price-group">
+            {% if v %}
+              <span class="store-price-current">{{ v.currency }} {{ v.price }}</span>
+              {% if v.compare_at_price and v.compare_at_price > v.price %}
+                <del class="store-price-compare">{{ v.currency }} {{ v.compare_at_price }}</del>
+              {% endif %}
+            {% else %}
+              <span class="has-text-grey is-size-7">Price on request</span>
+            {% endif %}
+          </div>
+          {% if p.is_digital %}
+            <span class="tag is-info is-light is-rounded store-stock-tag">Digital</span>
+          {% elif v and v.inventory %}
+            {% if v.inventory.available_quantity > 0 or v.inventory.allow_backorder %}
+              <span class="tag is-success is-light is-rounded store-stock-tag">In Stock</span>
+            {% else %}
+              <span class="tag is-danger is-light is-rounded store-stock-tag">Out of Stock</span>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+      <footer class="card-footer">
+        <a href="{% url 'store:product_detail' p.slug %}" class="card-footer-item">
+          <i class="fa fa-eye mr-1" aria-hidden="true"></i> View Product
+        </a>
+      </footer>
+    </article>
+  </div>
+{% endwith %}

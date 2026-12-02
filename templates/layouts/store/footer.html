@@ -1,0 +1,63 @@
+{% load static %}
+<footer class="nptor-mp-footer">
+  <div class="nptor-mp-footer-inner">
+    <div class="nptor-mp-footer-grid">
+      <div class="nptor-mp-footer-brand">
+        <a href="{% url 'pages:home' %}" class="nptor-mp-footer-logo">
+          <img src="{% static 'images/logo.jpg' %}" alt="NPTOR" width="32" height="32">
+          <span>NPTOR</span>
+        </a>
+        <p class="nptor-mp-footer-copy">
+          Nepal's unified digital marketplace &amp; education platform — first-party NPTOR products, verified sellers, courses, and exam practice under one brand.
+        </p>
+      </div>
+
+      <div class="nptor-mp-footer-col">
+        <h3>Marketplace</h3>
+        <ul>
+          <li><a href="{% url 'store:product_list' %}">All Products</a></li>
+          <li><a href="{% url 'store:product_list' %}?deals=1">Today's Deals</a></li>
+          <li><a href="{% url 'store:product_list' %}?product_type=digital">Digital Products</a></li>
+          <li><a href="{% url 'cart:detail' %}">Shopping Cart</a></li>
+          {% if user.is_authenticated %}
+            <li><a href="{% url 'orders:customer_order_list' %}">My Orders</a></li>
+            <li><a href="{% url 'store:wishlist_view' %}">My Wishlist</a></li>
+          {% endif %}
+        </ul>
+      </div>
+
+      <div class="nptor-mp-footer-col">
+        <h3>Education</h3>
+        <ul>
+          <li><a href="{% url 'courses:course_list' %}">Courses</a></li>
+          <li><a href="{% url 'quiz:practice' %}">Practice Questions</a></li>
+          <li><a href="{% url 'quiz:practice_express' %}">Express Tests</a></li>
+          <li><a href="{% url 'quiz:certifications' %}">Certification Prep</a></li>
+          <li><a href="{% url 'payments:subscription_plans' %}">Subscriptions</a></li>
+        </ul>
+      </div>
+
+      <div class="nptor-mp-footer-col">
+        <h3>Sellers &amp; Support</h3>
+        <ul>
+          <li><a href="{% url 'vendors:onboarding' %}">Become a Seller</a></li>
+          {% if user.is_authenticated %}
+            <li><a href="{% url 'store:vendor_product_list' %}">Seller Product Portal</a></li>
+            <li><a href="{% url 'pages:feedback' %}">Help &amp; Feedback</a></li>
+          {% else %}
+            <li><a href="{% url 'pages:contact' %}">Help &amp; Support</a></li>
+          {% endif %}
+          <li><a href="{% url 'pages:about' %}">About NPTOR</a></li>
+          <li><a href="{% url 'pages:contact' %}">Contact Us</a></li>
+          <li><a href="{% url 'pages:privacy' %}">Privacy Policy</a></li>
+          <li><a href="{% url 'pages:terms' %}">Terms &amp; Conditions</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="nptor-mp-footer-bottom">
+      <span>&copy; {{ site_name|default:"NPTOR" }} {{ now|date:"Y" }}. All rights reserved.</span>
+      <span>Made for shoppers, sellers &amp; learners in Nepal and worldwide.</span>
+    </div>
+  </div>
+</footer>

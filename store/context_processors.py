@@ -1,36 +1,37 @@
-from cart.models import Cart
-from store.models import Category
+from django.db.models import Sum
+
+from cart.models import Cart, CartItem
+from store.selectors import get_active_root_categories
 
 
 def store_context(request):
     """
-    Provides store categories and cart item count for store navigation
-    without database overhead on non-store routes.
+    Provides store categories and cart item count for store & marketplace navigation
+    while reusing request-scoped category results to avoid duplicate queries.
     """
     cart_count = 0
     try:
         if request.user.is_authenticated:
-            cart = Cart.objects.filter(user=request.user).first()
-            if cart:
-                cart_count = sum(item.quantity for item in cart.items.all())
+            cart_count = (
+                CartItem.objects.filter(cart__user=request.user).aggregate(total=Sum("quantity"))["total"] or 0
+            )
         else:
             guest_id = request.session.get("guest_cart_id")
             session_key = request.session.session_key
             if guest_id:
-                cart = Cart.objects.filter(id=guest_id).first()
-                if cart:
-                    cart_count = sum(item.quantity for item in cart.items.all())
+                cart_count = (
+                    CartItem.objects.filter(cart_id=guest_id).aggregate(total=Sum("quantity"))["total"] or 0
+                )
             elif session_key:
-                cart = Cart.objects.filter(session_key=session_key).first()
-                if cart:
-                    cart_count = sum(item.quantity for item in cart.items.all())
+                cart_count = (
+                    CartItem.objects.filter(cart__session_key=session_key).aggregate(total=Sum("quantity"))["total"]
+                    or 0
+                )
     except Exception:
         cart_count = 0
 
     try:
-        categories = list(
-            Category.objects.filter(is_active=True, parent=None).prefetch_related("children")
-        )
+        categories = get_active_root_categories(request)
     except Exception:
         categories = []
 

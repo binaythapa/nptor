@@ -35,7 +35,14 @@ from store.models import (
     ProductVideo,
     Wishlist,
 )
+from store.selectors import (
+    available_stock_q,
+    eligible_vendor_q,
+    get_active_root_categories,
+    get_storefront_base_queryset,
+)
 from orders.models import OrderItem, SubOrder
+from vendors.models import VendorProfile
 from vendors.permissions import get_vendor_profile, vendor_required
 
 
@@ -45,17 +52,12 @@ from vendors.permissions import get_vendor_profile, vendor_required
 
 def product_list(request):
     """Public Store catalog listing with multi-faceted filtering, sorting, and pagination."""
-    products = (
-        Product.objects
-        .filter(approval_status=Product.STATUS_APPROVED, is_active=True)
-        .select_related("category", "vendor")
-        .prefetch_related("variants", "images", "reviews")
-    )
+    products = get_storefront_base_queryset(require_available_stock=False)
 
     category_slug = request.GET.get("category", "").strip()
     selected_category = None
     if category_slug:
-        selected_category = get_object_or_404(Category, slug=category_slug)
+        selected_category = get_object_or_404(Category, slug=category_slug, is_active=True)
         cat_ids = [selected_category.id] + list(selected_category.children.values_list("id", flat=True))
         products = products.filter(category_id__in=cat_ids)
 
@@ -80,10 +82,36 @@ def product_list(request):
         except Exception:
             max_price = ""
 
+    # Product type filtering (physical vs digital)
+    product_type = request.GET.get("product_type", "").strip()
+    if product_type in (Product.TYPE_PHYSICAL, Product.TYPE_DIGITAL):
+        products = products.filter(product_type=product_type)
+    else:
+        product_type = ""
+
+    # Active deals filtering
+    deals_only = request.GET.get("deals", "").strip() in ("1", "true", "True")
+    if deals_only:
+        products = products.filter(
+            variants__is_active=True,
+            variants__compare_at_price__gt=models.F("variants__price"),
+        )
+
+    # Vendor storefront filtering (approved active vendors only)
+    vendor_slug = request.GET.get("vendor", "").strip()
+    selected_vendor = None
+    if vendor_slug:
+        selected_vendor = get_object_or_404(
+            VendorProfile,
+            slug=vendor_slug,
+            status=VendorProfile.STATUS_ACTIVE,
+        )
+        products = products.filter(vendor=selected_vendor)
+
     # In-stock filter
     in_stock = request.GET.get("in_stock", "").strip()
     if in_stock in ("1", "true", "True"):
-        products = products.filter(variants__inventory__quantity__gt=0)
+        products = products.filter(available_stock_q())
 
     # Distinct before sorting if joined across variants
     products = products.distinct()
@@ -95,9 +123,7 @@ def product_list(request):
     elif sort == "price_high":
         products = products.annotate(annotated_max_price=Max("variants__price")).order_by("-annotated_max_price", "-created_at")
     elif sort == "rating":
-        products = products.annotate(
-            annotated_rating=Avg("reviews__rating", filter=Q(reviews__status=ProductReview.STATUS_APPROVED))
-        ).order_by(models.F("annotated_rating").desc(nulls_last=True), "-created_at")
+        products = products.order_by(models.F("annotated_avg_rating").desc(nulls_last=True), "-created_at")
     elif sort == "title_asc":
         products = products.order_by("title")
     else:
@@ -114,7 +140,7 @@ def product_list(request):
     except Exception:
         page_obj = paginator.get_page(1)
 
-    categories = Category.objects.filter(is_active=True, parent=None).prefetch_related("children")
+    categories = get_active_root_categories(request)
 
     active_root_category = None
     subcategories = []
@@ -141,6 +167,9 @@ def product_list(request):
             "selected_category": selected_category,
             "active_root_category": active_root_category,
             "subcategories": subcategories,
+            "selected_vendor": selected_vendor,
+            "selected_product_type": product_type,
+            "deals_only": deals_only,
             "search_query": q,
             "min_price": min_price,
             "max_price": max_price,
@@ -169,7 +198,13 @@ def product_detail(request, slug):
         slug=slug,
     )
 
-    if not (product.approval_status == Product.STATUS_APPROVED and product.is_active):
+    is_visible_product = (
+        product.approval_status == Product.STATUS_APPROVED
+        and product.is_active
+        and product.category.is_active
+        and (product.vendor is None or product.vendor.status == VendorProfile.STATUS_ACTIVE)
+    )
+    if not is_visible_product:
         vendor = get_vendor_profile(request.user)
         if not (request.user.is_staff or (vendor and product.vendor == vendor)):
             raise PermissionDenied("This product is not currently available on the storefront.")
@@ -222,11 +257,9 @@ def product_detail(request, slug):
         is_wishlisted = Wishlist.objects.filter(user=request.user, product=product).exists()
 
     related_products = (
-        Product.objects
-        .filter(approval_status=Product.STATUS_APPROVED, is_active=True, category=product.category)
-        .exclude(pk=product.pk)
-        .select_related("category", "vendor")
-        .prefetch_related("variants", "images")[:4]
+        get_storefront_base_queryset(require_available_stock=False)
+        .filter(category=product.category)
+        .exclude(pk=product.pk)[:4]
     )
 
     recent_ids = request.session.get("store_recently_viewed", [])
@@ -238,11 +271,10 @@ def product_detail(request, slug):
 
     display_recent_ids = [pid for pid in recent_ids if pid != product.id][:4]
     recently_viewed_products = (
-        Product.objects
-        .filter(id__in=display_recent_ids, approval_status=Product.STATUS_APPROVED, is_active=True)
-        .select_related("category", "vendor")
-        .prefetch_related("variants", "images")
-    ) if display_recent_ids else []
+        get_storefront_base_queryset(require_available_stock=False).filter(id__in=display_recent_ids)
+        if display_recent_ids
+        else []
+    )
 
     review_form = ProductCustomerReviewForm()
 

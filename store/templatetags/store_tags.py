@@ -15,6 +15,8 @@ def category_icon(name):
     if not name:
         return "fa-tag"
     n = str(name).lower()
+    if any(k in n for k in ["digital", "ebook", "software", "pdf", "download"]):
+        return "fa-file-arrow-down"
     if any(k in n for k in ["shoe", "sneaker", "footwear", "sandal", "boot", "slide"]):
         return "fa-shoe-prints"
     if any(k in n for k in ["watch", "smartwatch", "wearable"]):
@@ -119,4 +121,16 @@ def star_range(rating):
     except (ValueError, TypeError):
         val = 0
     return [i < val for i in range(5)]
+
+
+@register.filter(name="discount_percentage")
+def discount_percentage(price, compare_at_price):
+    """Return integer discount percentage when compare_at_price exceeds price."""
+    try:
+        if compare_at_price and price is not None and compare_at_price > price > 0:
+            pct = int(round(((compare_at_price - price) / compare_at_price) * 100))
+            return max(0, min(pct, 99))
+    except Exception:
+        return 0
+    return 0
 

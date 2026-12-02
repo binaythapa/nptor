@@ -1,138 +1,338 @@
-{% extends "layouts/student/base.html" %}
-{% load static %}
+{% extends "layouts/store/base.html" %}
+{% load static store_tags %}
 
-{% block title %}NPTOR – Everything you need to move forward{% endblock %}
+{% block title %}NPTOR — Shop Products &amp; Learn Online in Nepal{% endblock %}
+{% block meta_description %}Shop quality electronics, fashion, books, and digital products from NPTOR Official and verified sellers across Nepal, plus courses, practice exams, and subscriptions.{% endblock %}
 
 {% block page_css %}
 <link rel="stylesheet" href="{% static 'css/pages/home.css' %}">
 {% endblock %}
 
 {% block content %}
-<div class="nptor-home">
-  <!-- 1. Compact Hero Section -->
-  <section class="nptor-section nptor-hero-section">
-    <div class="nptor-container nptor-hero has-text-centered">
-      <span class="nptor-eyebrow">LEARNING • EXAMS • COURSES</span>
-      <h1 class="nptor-hero-title">Everything you need to move forward.</h1>
-      <p class="nptor-hero-subtitle">Practice skills, prepare for exams, and explore courses with NPTOR.</p>
-      <div class="buttons is-centered mt-5">
-        <a href="{% url 'quiz:practice' %}" class="button is-primary is-medium">
-          <span class="icon"><i class="fa fa-pen-to-square"></i></span>
-          <span>Start Practicing</span>
-        </a>
-        <a href="#services" class="button is-light is-medium">
-          <span class="icon"><i class="fa fa-compass"></i></span>
-          <span>Explore Services</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- 2. Main Service Grid Section -->
-  <section class="nptor-section" id="services">
-    <div class="nptor-container">
-      <div class="has-text-centered mb-5">
-        <span class="nptor-eyebrow">OUR SERVICES</span>
-        <h2 class="title is-2 mt-2">What would you like to do?</h2>
-        <p class="subtitle is-6 has-text-grey">Choose a service to start learning, preparing, or advancing your career.</p>
-      </div>
-
-      <div class="nptor-grid nptor-grid-3">
-        <!-- 1. Practice & Learn -->
-        <div class="nptor-card nptor-service-card">
-          <div class="nptor-service-icon">
-            <i class="fa fa-pen-to-square"></i>
-          </div>
-          <h3 class="title is-4 mb-2">Practice &amp; Learn</h3>
-          <p class="mb-4">Question practice and learning tools with instant answer feedback, skip options, and detailed explanations.</p>
-          <div class="mt-auto">
-            <a href="{% url 'quiz:practice' %}" class="button is-primary is-light is-fullwidth">
-              <span>Start Practicing</span>
-              <span class="icon is-small ml-1"><i class="fa fa-arrow-right"></i></span>
-            </a>
-          </div>
-        </div>
-
-        <!-- 2. Certification Prep -->
-        <div class="nptor-card nptor-service-card">
-          <div class="nptor-service-icon">
-            <i class="fa fa-award"></i>
-          </div>
-          <h3 class="title is-4 mb-2">Certification Prep</h3>
-          <p class="mb-4">Professional certification preparation with structured syllabus tracks, mock exams, and performance tracking.</p>
-          <div class="mt-auto">
-            <a href="{% url 'quiz:certifications' %}" class="button is-primary is-light is-fullwidth">
-              <span>Explore Certifications</span>
-              <span class="icon is-small ml-1"><i class="fa fa-arrow-right"></i></span>
-            </a>
-          </div>
-        </div>
-
-        <!-- 3. Courses & Organizations -->
-        <div class="nptor-card nptor-service-card">
-          <div class="nptor-service-icon">
-            <i class="fa fa-chalkboard-user"></i>
-          </div>
-          <h3 class="title is-4 mb-2">Courses &amp; Organizations</h3>
-          <p class="mb-4">Course access and organization learning tools to manage structured lessons, assignments, and student cohorts.</p>
-          <div class="mt-auto">
-            <a href="{% url 'courses:course_list' %}" class="button is-primary is-light is-fullwidth">
-              <span>Browse Courses</span>
-              <span class="icon is-small ml-1"><i class="fa fa-arrow-right"></i></span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 3. Store Visibility Section -->
-  <section class="nptor-section pt-0">
-    <div class="nptor-container">
-      <div class="nptor-store-banner">
-        <div class="nptor-store-content">
-          <div class="nptor-store-badge">
-            <span class="icon is-small"><i class="fa fa-star"></i></span>
-            <span>Educational Marketplace</span>
-          </div>
-          <div class="nptor-store-header">
-            <span class="nptor-store-icon">
-              <i class="fa fa-bag-shopping"></i>
-            </span>
-            <div>
-              <h3 class="title is-3 mb-1">NPTOR Store</h3>
-              <p class="is-size-5 nptor-store-desc">Browse educational products and study essentials.</p>
+<div class="nptor-marketplace-home">
+  <!-- 1. Promotional Hero Carousel -->
+  <section class="nptor-mp-hero-section" aria-label="Featured marketplace promotions">
+    <div class="nptor-hero-carousel" data-hero-carousel>
+      <div class="nptor-hero-slides">
+        <!-- Slide 1: Primary E-Commerce Marketplace -->
+        <div class="nptor-hero-slide is-active" data-hero-slide="0">
+          <div class="nptor-hero-slide-grid">
+            <div class="nptor-hero-copy">
+              <span class="nptor-hero-pill">
+                <i class="fa fa-store mr-1" aria-hidden="true"></i> NPTOR Marketplace
+              </span>
+              <h1 class="nptor-hero-heading">Shop Verified Goods Across Nepal &amp; Instant Digital Resources</h1>
+              <p class="nptor-hero-lead">
+                Discover NPTOR Official products and approved third-party sellers with transparent NPR pricing, verified seller attribution, and Cash on Delivery across Nepal.
+              </p>
+              <div class="nptor-hero-actions">
+                <a href="{% url 'store:product_list' %}" class="button is-primary is-medium">
+                  <span class="icon"><i class="fa fa-bag-shopping" aria-hidden="true"></i></span>
+                  <span>Shop Marketplace</span>
+                </a>
+                {% if todays_deals_count > 0 %}
+                  <a href="{% url 'store:product_list' %}?deals=1" class="button is-light is-medium">
+                    <span class="icon"><i class="fa fa-tags" aria-hidden="true"></i></span>
+                    <span>Today's Deals ({{ todays_deals_count }})</span>
+                  </a>
+                {% else %}
+                  <a href="#education" class="button is-light is-medium">
+                    <span class="icon"><i class="fa fa-graduation-cap" aria-hidden="true"></i></span>
+                    <span>Explore Education</span>
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+            <div class="nptor-hero-highlights">
+              <div class="nptor-hero-highlight-card">
+                <i class="fa fa-shield-halved" aria-hidden="true"></i>
+                <div>
+                  <strong>NPTOR Official &amp; Approved Sellers</strong>
+                  <span>Every store &amp; product reviewed before listing</span>
+                </div>
+              </div>
+              <div class="nptor-hero-highlight-card">
+                <i class="fa fa-truck-fast" aria-hidden="true"></i>
+                <div>
+                  <strong>Nepal COD &amp; Tracked Delivery</strong>
+                  <span>Pay securely or choose Cash on Delivery</span>
+                </div>
+              </div>
+              <div class="nptor-hero-highlight-card">
+                <i class="fa fa-cloud-arrow-down" aria-hidden="true"></i>
+                <div>
+                  <strong>Instant Digital Downloads</strong>
+                  <span>Protected files &amp; study guides available worldwide</span>
+                </div>
+              </div>
             </div>
           </div>
-          <p class="nptor-store-subtext">Find preparation textbooks, student notebooks, stationery essentials, and study organizers delivered across Nepal with Cash on Delivery.</p>
         </div>
-        <div class="nptor-store-action">
-          <a href="{% url 'store:product_list' %}" class="button is-primary is-medium">
-            <span class="icon"><i class="fa fa-bag-shopping"></i></span>
-            <span>Visit Store Catalog</span>
-            <span class="icon is-small ml-1"><i class="fa fa-arrow-right"></i></span>
-          </a>
+
+        <!-- Slide 2: Today's Deals / Multi-Category Shopping -->
+        <div class="nptor-hero-slide" data-hero-slide="1" hidden>
+          <div class="nptor-hero-slide-grid">
+            <div class="nptor-hero-copy">
+              <span class="nptor-hero-pill is-accent">
+                <i class="fa fa-tags mr-1" aria-hidden="true"></i> Curated Categories &amp; Value
+              </span>
+              <h2 class="nptor-hero-heading">Electronics, Fashion, Books &amp; Digital Essentials</h2>
+              <p class="nptor-hero-lead">
+                Compare physical and digital listings cleanly, filter by price or live availability, and check out from multiple sellers in one unified order.
+              </p>
+              <div class="nptor-hero-actions">
+                {% if todays_deals_count > 0 %}
+                  <a href="{% url 'store:product_list' %}?deals=1" class="button is-warning is-medium">
+                    <span class="icon"><i class="fa fa-bolt" aria-hidden="true"></i></span>
+                    <span>Browse Today's Deals</span>
+                  </a>
+                {% endif %}
+                <a href="{% url 'store:product_list' %}?product_type=digital" class="button is-primary is-medium">
+                  <span class="icon"><i class="fa fa-cloud-arrow-down" aria-hidden="true"></i></span>
+                  <span>Digital Storefront</span>
+                </a>
+                <a href="{% url 'vendors:onboarding' %}" class="button is-light is-medium">
+                  <span>Sell on NPTOR</span>
+                </a>
+              </div>
+            </div>
+            <div class="nptor-hero-category-mosaic">
+              {% for tile in category_tiles|slice:":4" %}
+                <a href="{{ tile.url }}" class="nptor-mosaic-tile">
+                  <i class="fa {{ tile.category.name|category_icon }}" aria-hidden="true"></i>
+                  <span>{{ tile.category.name }}</span>
+                </a>
+              {% empty %}
+                <a href="{% url 'store:product_list' %}" class="nptor-mosaic-tile">
+                  <i class="fa fa-layer-group" aria-hidden="true"></i>
+                  <span>All Marketplace</span>
+                </a>
+              {% endfor %}
+            </div>
+          </div>
         </div>
+
+        <!-- Slide 3: Education & Learning Ecosystem -->
+        <div class="nptor-hero-slide" data-hero-slide="2" hidden>
+          <div class="nptor-hero-slide-grid">
+            <div class="nptor-hero-copy">
+              <span class="nptor-hero-pill is-edu">
+                <i class="fa fa-graduation-cap mr-1" aria-hidden="true"></i> NPTOR Learning
+              </span>
+              <h2 class="nptor-hero-heading">Courses, Mock Exams &amp; Practice — Built Into One Platform</h2>
+              <p class="nptor-hero-lead">
+                Prepare with {{ total_questions|default:"practice" }} practice questions, {{ total_exams|default:"published" }} structured exams, and instructor-led courses with one shared account.
+              </p>
+              <div class="nptor-hero-actions">
+                <a href="{% url 'courses:course_list' %}" class="button is-primary is-medium">
+                  <span class="icon"><i class="fa fa-chalkboard-user" aria-hidden="true"></i></span>
+                  <span>Explore Courses</span>
+                </a>
+                <a href="{% url 'quiz:practice' %}" class="button is-light is-medium">
+                  <span class="icon"><i class="fa fa-pen-to-square" aria-hidden="true"></i></span>
+                  <span>Start Practicing</span>
+                </a>
+              </div>
+            </div>
+            <div class="nptor-hero-highlights">
+              <div class="nptor-hero-highlight-card">
+                <i class="fa fa-circle-question" aria-hidden="true"></i>
+                <div>
+                  <strong>{{ total_questions }} Active Questions</strong>
+                  <span>Instant explanations &amp; Express test mode</span>
+                </div>
+              </div>
+              <div class="nptor-hero-highlight-card">
+                <i class="fa fa-award" aria-hidden="true"></i>
+                <div>
+                  <strong>{{ total_tracks }} Certification Tracks</strong>
+                  <span>Structured paths for skill mastery</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nptor-hero-controls">
+        <button type="button" class="nptor-hero-arrow" data-hero-prev aria-label="Previous promotion slide">
+          <i class="fa fa-chevron-left" aria-hidden="true"></i>
+        </button>
+        <div class="nptor-hero-dots" role="tablist" aria-label="Select promotion slide">
+          <button type="button" class="nptor-hero-dot is-active" data-hero-dot="0" aria-label="Slide 1" aria-selected="true"></button>
+          <button type="button" class="nptor-hero-dot" data-hero-dot="1" aria-label="Slide 2" aria-selected="false"></button>
+          <button type="button" class="nptor-hero-dot" data-hero-dot="2" aria-label="Slide 3" aria-selected="false"></button>
+        </div>
+        <button type="button" class="nptor-hero-arrow" data-hero-next aria-label="Next promotion slide">
+          <i class="fa fa-chevron-right" aria-hidden="true"></i>
+        </button>
       </div>
     </div>
   </section>
 
-  <!-- 4. Bottom CTA Section -->
-  <section class="nptor-section pt-0">
-    <div class="nptor-container nptor-cta has-text-centered">
-      <h2 class="title is-3 has-text-white mb-2">Ready to start learning?</h2>
-      <p class="mb-4">Create your free account to track your progress, take exams, and save your practice history.</p>
-      <div class="buttons is-centered">
-        <a href="{% url 'quiz:practice' %}" class="button is-light is-medium">
-          <span class="icon"><i class="fa fa-pen-to-square"></i></span>
-          <span>Start Practicing Free</span>
+  <!-- 2. Shop by Category -->
+  {% if category_tiles %}
+    <section class="nptor-mp-section" id="shop-by-category" aria-labelledby="shop-by-category-heading">
+      <div class="nptor-mp-section-head">
+        <div>
+          <span class="nptor-mp-eyebrow">EXPLORE DEPARTMENTS</span>
+          <h2 class="nptor-mp-section-title" id="shop-by-category-heading">Shop by Category</h2>
+          <p class="nptor-mp-section-subtitle">Jump straight into active marketplace departments</p>
+        </div>
+        <a href="{% url 'store:product_list' %}" class="button is-small is-light nptor-mp-view-all">
+          <span>All Categories</span>
+          <span class="icon is-small"><i class="fa fa-arrow-right" aria-hidden="true"></i></span>
         </a>
-        <a href="{% url 'accounts:request-login-otp' %}" class="button is-outlined is-light is-medium">
-          <span class="icon"><i class="fa fa-user-plus"></i></span>
-          <span>Create Free Account</span>
+      </div>
+
+      <div class="nptor-mp-category-grid">
+        {% for tile in category_tiles %}
+          <a href="{{ tile.url }}" class="nptor-mp-category-tile">
+            <div class="nptor-mp-category-media">
+              {% if tile.image_url %}
+                <img
+                  src="{{ tile.image_url }}"
+                  alt="{{ tile.category.name }}"
+                  width="120"
+                  height="96"
+                  loading="lazy"
+                  decoding="async"
+                >
+              {% else %}
+                <span class="nptor-mp-category-icon" aria-hidden="true">
+                  <i class="fas {{ tile.category.name|category_icon }}"></i>
+                </span>
+              {% endif %}
+            </div>
+            <div class="nptor-mp-category-meta">
+              <span class="nptor-mp-category-name">{{ tile.category.name }}</span>
+              <span class="nptor-mp-category-cta">Shop now <i class="fa fa-arrow-right" aria-hidden="true"></i></span>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- 3. Dynamic Marketplace Product Sections (Hidden automatically when empty) -->
+  {% if has_marketplace_products %}
+    {% for section in marketplace_sections %}
+      {% include "pages/partials/_product_section.html" with section=section user_wishlist_ids=user_wishlist_ids %}
+    {% endfor %}
+  {% else %}
+    <section class="nptor-mp-section nptor-mp-empty-catalog" aria-labelledby="empty-catalog-heading">
+      <div class="nptor-mp-empty-card has-text-centered">
+        <span class="nptor-mp-empty-icon" aria-hidden="true">
+          <i class="fa fa-store"></i>
+        </span>
+        <h2 class="title is-4 mb-2" id="empty-catalog-heading">Marketplace Catalog Is Being Prepared</h2>
+        <p class="subtitle is-6 has-text-grey mb-4">
+          Approved products from NPTOR Official and verified sellers will appear here automatically once published and stocked.
+        </p>
+        <div class="buttons is-centered">
+          <a href="{% url 'store:product_list' %}" class="button is-primary">Browse Storefront</a>
+          <a href="{% url 'vendors:onboarding' %}" class="button is-light">Become a Seller</a>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- 4. Featured Approved Sellers -->
+  {% if featured_vendors %}
+    <section class="nptor-mp-section" id="featured-sellers" aria-labelledby="featured-sellers-heading">
+      <div class="nptor-mp-section-head">
+        <div>
+          <span class="nptor-mp-eyebrow">VERIFIED PARTNERS</span>
+          <h2 class="nptor-mp-section-title" id="featured-sellers-heading">Featured Sellers</h2>
+          <p class="nptor-mp-section-subtitle">Shop directly from approved third-party stores on NPTOR</p>
+        </div>
+        <a href="{% url 'vendors:onboarding' %}" class="button is-small is-light nptor-mp-view-all">
+          <span>Become a Seller</span>
+          <span class="icon is-small"><i class="fa fa-arrow-right" aria-hidden="true"></i></span>
+        </a>
+      </div>
+
+      <div class="nptor-mp-vendor-grid">
+        {% for vendor in featured_vendors %}
+          <a href="{% url 'store:product_list' %}?vendor={{ vendor.slug }}" class="nptor-mp-vendor-card">
+            <div class="nptor-mp-vendor-avatar" aria-hidden="true">
+              <i class="fa fa-store"></i>
+            </div>
+            <div class="nptor-mp-vendor-info">
+              <h3 class="nptor-mp-vendor-name">{{ vendor.store_name }}</h3>
+              <p class="nptor-mp-vendor-meta">
+                {{ vendor.live_product_count }} active product{{ vendor.live_product_count|pluralize }}
+                {% if vendor.is_cod_enabled %} &bull; COD Supported{% endif %}
+              </p>
+            </div>
+            <span class="nptor-mp-vendor-link">Visit Store <i class="fa fa-arrow-right" aria-hidden="true"></i></span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- 5. Integrated NPTOR Education Promotion Band -->
+  <section class="nptor-mp-section nptor-mp-edu-section" id="education" aria-labelledby="education-promo-heading">
+    <div class="nptor-mp-edu-shell">
+      <div class="nptor-mp-edu-header">
+        <div>
+          <span class="nptor-mp-eyebrow">INTEGRATED LEARNING PLATFORM</span>
+          <h2 class="nptor-mp-edu-title" id="education-promo-heading">Learn, Practice &amp; Earn Certifications with NPTOR</h2>
+          <p class="nptor-mp-section-subtitle">
+            Keep growing alongside your shopping — one NPTOR account gives you instant access to courses, interactive question practice, exam simulations, and learning plans.
+          </p>
+        </div>
+        <div class="nptor-mp-edu-stats">
+          <div class="nptor-mp-stat">
+            <strong>{{ total_courses|default:0 }}</strong>
+            <span>Public Courses</span>
+          </div>
+          <div class="nptor-mp-stat">
+            <strong>{{ total_exams|default:0 }}</strong>
+            <span>Published Exams</span>
+          </div>
+          <div class="nptor-mp-stat">
+            <strong>{{ total_questions|default:0 }}</strong>
+            <span>Practice Questions</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="nptor-mp-edu-grid">
+        <a href="{% url 'courses:course_list' %}" class="nptor-mp-edu-card">
+          <span class="nptor-mp-edu-icon"><i class="fa fa-chalkboard-user" aria-hidden="true"></i></span>
+          <h3>Online Courses</h3>
+          <p>Structured video lessons and course practice resources across active learning tracks.</p>
+          <span class="nptor-mp-edu-action">Browse Courses <i class="fa fa-arrow-right" aria-hidden="true"></i></span>
+        </a>
+
+        <a href="{% url 'quiz:practice' %}" class="nptor-mp-edu-card">
+          <span class="nptor-mp-edu-icon"><i class="fa fa-pen-to-square" aria-hidden="true"></i></span>
+          <h3>Practice Exams &amp; Q-Bank</h3>
+          <p>Interactive question practice with immediate feedback, explanations, and Express tests.</p>
+          <span class="nptor-mp-edu-action">Start Practicing <i class="fa fa-arrow-right" aria-hidden="true"></i></span>
+        </a>
+
+        <a href="{% url 'quiz:certifications' %}" class="nptor-mp-edu-card">
+          <span class="nptor-mp-edu-icon"><i class="fa fa-award" aria-hidden="true"></i></span>
+          <h3>Certifications &amp; Learning</h3>
+          <p>Preparation tracks, mock assessments, and curated learning resources in one hub.</p>
+          <span class="nptor-mp-edu-action">Explore Certifications <i class="fa fa-arrow-right" aria-hidden="true"></i></span>
+        </a>
+
+        <a href="{% url 'payments:subscription_plans' %}" class="nptor-mp-edu-card">
+          <span class="nptor-mp-edu-icon"><i class="fa fa-layer-group" aria-hidden="true"></i></span>
+          <h3>Subscription Plans</h3>
+          <p>Flexible learning access for individual students and institutional learners.</p>
+          <span class="nptor-mp-edu-action">View Plans <i class="fa fa-arrow-right" aria-hidden="true"></i></span>
         </a>
       </div>
     </div>
   </section>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/pages/home.js' %}"></script>
 {% endblock %}

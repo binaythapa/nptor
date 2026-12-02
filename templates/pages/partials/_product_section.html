@@ -1,0 +1,27 @@
+{% if section.products %}
+  <section class="nptor-mp-section" id="{{ section.id }}" aria-labelledby="{{ section.id }}-heading">
+    <div class="nptor-mp-section-head">
+      <div>
+        {% if section.eyebrow %}
+          <span class="nptor-mp-eyebrow">{{ section.eyebrow }}</span>
+        {% endif %}
+        <h2 class="nptor-mp-section-title" id="{{ section.id }}-heading">{{ section.title }}</h2>
+        {% if section.subtitle %}
+          <p class="nptor-mp-section-subtitle">{{ section.subtitle }}</p>
+        {% endif %}
+      </div>
+      {% if section.view_all_url %}
+        <a href="{{ section.view_all_url }}" class="button is-small is-light nptor-mp-view-all">
+          <span>View All</span>
+          <span class="icon is-small"><i class="fa fa-arrow-right" aria-hidden="true"></i></span>
+        </a>
+      {% endif %}
+    </div>
+
+    <div class="columns is-multiline is-mobile store-product-grid nptor-mp-product-grid">
+      {% for p in section.products %}
+        {% include "store/partials/_product_card.html" with p=p user_wishlist_ids=user_wishlist_ids %}
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}

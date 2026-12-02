@@ -158,6 +158,9 @@ class Product(models.Model):
     @property
     def average_rating(self):
         """Returns average approved rating (float rounded to 1 decimal) or None."""
+        if hasattr(self, "annotated_avg_rating"):
+            val = self.annotated_avg_rating
+            return round(val, 1) if val is not None else None
         try:
             approved = self.reviews.filter(status=ProductReview.STATUS_APPROVED)
             if approved.exists():
@@ -171,6 +174,8 @@ class Product(models.Model):
     @property
     def review_count(self):
         """Returns count of approved customer reviews."""
+        if hasattr(self, "annotated_review_count"):
+            return self.annotated_review_count or 0
         try:
             return self.reviews.filter(status=ProductReview.STATUS_APPROVED).count()
         except Exception:

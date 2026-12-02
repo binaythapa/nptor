@@ -6,7 +6,7 @@
 {% block content %}
 <div class="store-page-content">
     <!-- 1. Marketplace Hero / Promotional Banner (Shown when not filtering) -->
-    {% if not search_query and not selected_category and not min_price and not max_price and not in_stock and sort == 'newest' %}
+    {% if not search_query and not selected_category and not selected_vendor and not deals_only and not selected_product_type and not min_price and not max_price and not in_stock and sort == 'newest' %}
         <section class="store-hero-banner mb-5">
             <div class="store-hero-inner">
                 <div class="store-hero-text">
@@ -88,11 +88,12 @@
             <div class="store-catalog-title-group">
                 <h1 class="title is-4 store-catalog-title mb-1">
                     <i class="fa fa-bag-shopping has-text-primary mr-2"></i>
-                    {% if selected_category %}{{ selected_category.name }}{% elif search_query %}Search Results{% else %}All Products{% endif %}
+                    {% if selected_category %}{{ selected_category.name }}{% elif selected_vendor %}{{ selected_vendor.store_name }}{% elif deals_only %}Today's Deals{% elif selected_product_type == 'digital' %}Digital Products{% elif search_query %}Search Results{% else %}All Products{% endif %}
                 </h1>
                 <p class="subtitle is-6 has-text-grey store-catalog-count mb-0">
                     {{ total_count }} product{{ total_count|pluralize }} available
                     {% if selected_category %}in <strong>{{ selected_category.name }}</strong>{% endif %}
+                    {% if selected_vendor %}by <strong>{{ selected_vendor.store_name }}</strong>{% endif %}
                     {% if search_query %}matching "<em>{{ search_query }}</em>"{% endif %}
                 </p>
             </div>
@@ -199,13 +200,31 @@
     {% endif %}
 
     <!-- Active Filter Tags (if filtering) -->
-    {% if selected_category or search_query or min_price or max_price or in_stock or sort != 'newest' %}
+    {% if selected_category or selected_vendor or deals_only or selected_product_type or search_query or min_price or max_price or in_stock or sort != 'newest' %}
         <div class="store-active-filter-tags mb-4">
             <span class="has-text-grey is-size-7 mr-2">Active filters:</span>
             {% if selected_category %}
                 <span class="tag is-info is-light mr-1 mb-1">
                     Category: <strong>{{ selected_category.name }}</strong>
                     <a href="{% url 'store:product_list' %}?{% if search_query %}q={{ search_query }}&{% endif %}{% if min_price %}min_price={{ min_price }}&{% endif %}{% if max_price %}max_price={{ max_price }}&{% endif %}{% if in_stock %}in_stock=1&{% endif %}{% if sort %}sort={{ sort }}{% endif %}" class="delete is-small" aria-label="Remove category filter"></a>
+                </span>
+            {% endif %}
+            {% if selected_vendor %}
+                <span class="tag is-info is-light mr-1 mb-1">
+                    Seller: <strong>{{ selected_vendor.store_name }}</strong>
+                    <a href="{% url 'store:product_list' %}" class="delete is-small" aria-label="Remove seller filter"></a>
+                </span>
+            {% endif %}
+            {% if selected_product_type %}
+                <span class="tag is-info is-light mr-1 mb-1">
+                    Type: <strong>{{ selected_product_type|title }}</strong>
+                    <a href="{% url 'store:product_list' %}" class="delete is-small" aria-label="Remove product type filter"></a>
+                </span>
+            {% endif %}
+            {% if deals_only %}
+                <span class="tag is-warning is-light mr-1 mb-1">
+                    Today's Deals
+                    <a href="{% url 'store:product_list' %}" class="delete is-small" aria-label="Remove deals filter"></a>
                 </span>
             {% endif %}
             {% if search_query %}
@@ -244,81 +263,9 @@
 
     <!-- 4. Full-Width Product Grid -->
     {% if products %}
-        <div class="columns is-multiline store-product-grid">
+        <div class="columns is-multiline is-mobile store-product-grid">
             {% for p in products %}
-                {% with v=p.variants.first %}
-                    <div class="column is-3-widescreen is-4-desktop is-6-tablet is-12-mobile">
-                        <div class="card store-product-card">
-                            <div class="store-card-thumb py-5 has-text-centered pos-relative">
-                                <a href="{% url 'store:product_detail' p.slug %}">
-                                    {% if p.primary_image %}
-                                        <img src="{{ p.primary_image.image.url }}" alt="{{ p.title }}" class="store-card-img">
-                                    {% else %}
-                                        <i class="fas {{ p.category.name|category_icon|default:'fa-box-open' }} fa-3x has-text-grey-light"></i>
-                                    {% endif %}
-                                </a>
-
-                                <!-- Wishlist quick-toggle -->
-                                {% if request.user.is_authenticated %}
-                                    <a href="{% url 'store:wishlist_toggle' p.id %}" class="store-card-wishlist-btn {% if p.id in user_wishlist_ids %}is-active{% endif %}" title="{% if p.id in user_wishlist_ids %}Remove from Wishlist{% else %}Add to Wishlist{% endif %}">
-                                        <i class="{% if p.id in user_wishlist_ids %}fas fa-heart has-text-danger{% else %}far fa-heart{% endif %}"></i>
-                                    </a>
-                                {% endif %}
-                            </div>
-                            <div class="card-content">
-                                <div class="tags mb-2">
-                                    <span class="tag is-light">{{ p.category.name }}</span>
-                                    {% if p.is_cod_eligible %}
-                                        <span class="tag is-success is-light">COD Eligible</span>
-                                    {% endif %}
-                                </div>
-                                <h3 class="title is-6 mb-2 store-product-title">
-                                    <a href="{% url 'store:product_detail' p.slug %}">{{ p.title }}</a>
-                                </h3>
-
-                                <!-- Rating snippet -->
-                                <div class="is-size-7 mb-2">
-                                    {% if p.average_rating %}
-                                        <span class="store-stars mr-1">
-                                            {% for filled in p.average_rating|star_range %}
-                                                <i class="{% if filled %}fas fa-star has-text-warning is-size-7{% else %}far fa-star has-text-grey-lighter is-size-7{% endif %}"></i>
-                                            {% endfor %}
-                                        </span>
-                                        <span class="has-text-weight-bold">{{ p.average_rating }}</span>
-                                        <span class="has-text-grey">({{ p.review_count }})</span>
-                                    {% else %}
-                                        <span class="has-text-grey is-size-7">No reviews yet</span>
-                                    {% endif %}
-                                </div>
-
-                                <p class="has-text-grey is-size-7 mb-2">
-                                    Sold by: <strong>{% if p.vendor %}{{ p.vendor.store_name }}{% else %}NPTOR Official{% endif %}</strong>
-                                </p>
-                                <div class="store-price-stock-row mb-0">
-                                    <div class="title is-5 has-text-primary mb-0">
-                                        {% if v %}
-                                            {{ v.currency }} {{ v.price }}
-                                        {% else %}
-                                            Price on request
-                                        {% endif %}
-                                    </div>
-                                    {% if v and v.inventory %}
-                                        {% if v.inventory.available_quantity > 0 %}
-                                            <span class="tag is-success is-light is-rounded">In Stock</span>
-                                        {% else %}
-                                            <span class="tag is-danger is-light is-rounded">Out of Stock</span>
-                                        {% endif %}
-                                    {% endif %}
-                                </div>
-                            </div>
-                            <footer class="card-footer">
-                                <a href="{% url 'store:product_detail' p.slug %}" class="card-footer-item">
-                                    <i class="fa fa-eye mr-1"></i> View Details
-                                </a>
-                            </footer>
-                        </div>
-                    </div>
-                {% endwith %}
+                {% include "store/partials/_product_card.html" with p=p user_wishlist_ids=user_wishlist_ids %}
             {% endfor %}
         </div>
 
