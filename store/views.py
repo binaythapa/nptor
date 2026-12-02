@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.db import models, transaction
-from django.db.models import Avg, Count, Max, Min, Q
+from django.db.models import Avg, Count, Max, Min, Prefetch, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -40,6 +40,9 @@ from store.selectors import (
     eligible_vendor_q,
     get_active_root_categories,
     get_storefront_base_queryset,
+    is_product_cod_eligible,
+    is_product_storefront_eligible,
+    pick_primary_variant,
 )
 from orders.models import OrderItem, SubOrder
 from vendors.models import VendorProfile
@@ -61,16 +64,16 @@ def product_list(request):
         cat_ids = [selected_category.id] + list(selected_category.children.values_list("id", flat=True))
         products = products.filter(category_id__in=cat_ids)
 
-    q = request.GET.get("q", "").strip()
+    q = request.GET.get("q", "").strip()[:120]
     if q:
         products = products.filter(Q(title__icontains=q) | Q(description__icontains=q))
 
-    # Price range filtering
+    # Price range filtering (active variants only)
     min_price = request.GET.get("min_price", "").strip()
     if min_price:
         try:
             min_p_val = Decimal(min_price)
-            products = products.filter(variants__price__gte=min_p_val)
+            products = products.filter(variants__is_active=True, variants__price__gte=min_p_val)
         except Exception:
             min_price = ""
 
@@ -78,7 +81,7 @@ def product_list(request):
     if max_price:
         try:
             max_p_val = Decimal(max_price)
-            products = products.filter(variants__price__lte=max_p_val)
+            products = products.filter(variants__is_active=True, variants__price__lte=max_p_val)
         except Exception:
             max_price = ""
 
@@ -118,10 +121,15 @@ def product_list(request):
 
     # Sorting
     sort = request.GET.get("sort", "newest").strip()
+    active_var_filter = Q(variants__is_active=True)
     if sort == "price_low":
-        products = products.annotate(annotated_min_price=Min("variants__price")).order_by("annotated_min_price", "-created_at")
+        products = products.annotate(
+            annotated_min_price=Min("variants__price", filter=active_var_filter)
+        ).order_by("annotated_min_price", "-created_at")
     elif sort == "price_high":
-        products = products.annotate(annotated_max_price=Max("variants__price")).order_by("-annotated_max_price", "-created_at")
+        products = products.annotate(
+            annotated_max_price=Max("variants__price", filter=active_var_filter)
+        ).order_by("-annotated_max_price", "-created_at")
     elif sort == "rating":
         products = products.order_by(models.F("annotated_avg_rating").desc(nulls_last=True), "-created_at")
     elif sort == "title_asc":
@@ -130,10 +138,9 @@ def product_list(request):
         sort = "newest"
         products = products.order_by("-created_at")
 
-    total_count = products.count()
-
-    # Pagination: 12 products per page
+    # Pagination: 12 products per page (reuse paginator.count to avoid duplicate COUNT(*))
     paginator = Paginator(products, 12)
+    total_count = paginator.count
     page_number = request.GET.get("page", 1)
     try:
         page_obj = paginator.get_page(page_number)
@@ -186,9 +193,12 @@ def product_detail(request, slug):
         Product.objects
         .select_related("category", "category__parent", "vendor")
         .prefetch_related(
-            "variants",
-            "variants__inventory",
-            "variants__image",
+            Prefetch(
+                "variants",
+                queryset=ProductVariant.objects.filter(is_active=True)
+                .select_related("inventory", "image")
+                .order_by("price", "id"),
+            ),
             "images",
             "videos",
             "reviews",
@@ -198,25 +208,22 @@ def product_detail(request, slug):
         slug=slug,
     )
 
-    is_visible_product = (
-        product.approval_status == Product.STATUS_APPROVED
-        and product.is_active
-        and product.category.is_active
-        and (product.vendor is None or product.vendor.status == VendorProfile.STATUS_ACTIVE)
-    )
-    if not is_visible_product:
+    if not is_product_storefront_eligible(product):
         vendor = get_vendor_profile(request.user)
         if not (request.user.is_staff or (vendor and product.vendor == vendor)):
             raise PermissionDenied("This product is not currently available on the storefront.")
 
-    primary_variant = product.variants.first()
+    active_variants = list(product.variants.all())
+    primary_variant = pick_primary_variant(product)
 
     # Variant matrix serialized for client-side JS
     variants_list = []
     attributes_map = {}
 
-    for v in product.variants.filter(is_active=True):
-        stock_qty = v.inventory.available_quantity if hasattr(v, "inventory") and v.inventory else 0
+    for v in active_variants:
+        inv = getattr(v, "inventory", None)
+        stock_qty = inv.available_quantity if inv else 0
+        allow_backorder = bool(inv.allow_backorder) if inv else False
         img_url = v.image.image.url if v.image and v.image.image else (product.primary_image.image.url if product.primary_image else "")
         v_dict = {
             "id": v.id,
@@ -226,6 +233,8 @@ def product_detail(request, slug):
             "compare_at_price": str(v.compare_at_price) if v.compare_at_price else "",
             "currency": v.currency,
             "stock": stock_qty,
+            "allow_backorder": allow_backorder,
+            "is_digital": bool(product.is_digital),
             "attributes": v.attributes or {},
             "image_url": img_url,
         }
@@ -284,6 +293,7 @@ def product_detail(request, slug):
         {
             "product": product,
             "primary_variant": primary_variant,
+            "is_cod_available": is_product_cod_eligible(product),
             "variants_list": variants_list,
             "variants_json": variants_json,
             "attributes_map": attributes_map,
@@ -303,7 +313,15 @@ def product_detail(request, slug):
 @require_POST
 def submit_product_review(request, slug):
     """Submits a customer product review with optional photo attachments and verified purchase validation."""
-    product = get_object_or_404(Product, slug=slug, approval_status=Product.STATUS_APPROVED, is_active=True)
+    product = get_object_or_404(
+        Product.objects.filter(
+            eligible_vendor_q(),
+            approval_status=Product.STATUS_APPROVED,
+            is_active=True,
+            category__is_active=True,
+        ),
+        slug=slug,
+    )
 
     if ProductReview.objects.filter(product=product, user=request.user).exists():
         messages.warning(request, "You have already reviewed this product. Only one review per product is permitted.")
@@ -369,9 +387,18 @@ def report_product_review(request, review_id):
 
 
 @login_required
+@require_POST
 def wishlist_toggle(request, product_id):
-    """Adds or removes a product from the customer's wishlist."""
-    product = get_object_or_404(Product, pk=product_id, approval_status=Product.STATUS_APPROVED, is_active=True)
+    """Adds or removes an eligible product from the customer's wishlist."""
+    product = get_object_or_404(
+        Product.objects.filter(
+            eligible_vendor_q(),
+            approval_status=Product.STATUS_APPROVED,
+            is_active=True,
+            category__is_active=True,
+        ),
+        pk=product_id,
+    )
     item = Wishlist.objects.filter(user=request.user, product=product).first()
 
     if item:
@@ -391,12 +418,26 @@ def wishlist_toggle(request, product_id):
 
 @login_required
 def wishlist_view(request):
-    """Displays the customer's saved wishlist products."""
+    """Displays the customer's saved eligible wishlist products without N+1 queries."""
     wishlist_items = (
         Wishlist.objects
-        .filter(user=request.user)
+        .filter(
+            user=request.user,
+            product__approval_status=Product.STATUS_APPROVED,
+            product__is_active=True,
+            product__category__is_active=True,
+        )
+        .filter(Q(product__vendor__isnull=True) | Q(product__vendor__status=VendorProfile.STATUS_ACTIVE))
         .select_related("product", "product__category", "product__vendor")
-        .prefetch_related("product__variants", "product__images")
+        .prefetch_related(
+            Prefetch(
+                "product__variants",
+                queryset=ProductVariant.objects.filter(is_active=True)
+                .select_related("inventory")
+                .order_by("price", "id"),
+            ),
+            "product__images",
+        )
         .order_by("-created_at")
     )
     return render(

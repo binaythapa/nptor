@@ -32,6 +32,57 @@ def eligible_vendor_q():
     return Q(vendor__isnull=True) | Q(vendor__status=VendorProfile.STATUS_ACTIVE)
 
 
+def is_product_storefront_eligible(product):
+    """Return True if a product is approved, active, in an active category, and owned by NPTOR or an active seller."""
+    if product is None:
+        return False
+    return (
+        product.approval_status == Product.STATUS_APPROVED
+        and bool(product.is_active)
+        and bool(product.category_id and product.category.is_active)
+        and (product.vendor_id is None or product.vendor.status == VendorProfile.STATUS_ACTIVE)
+    )
+
+
+def is_product_cod_eligible(product):
+    """Return True only if product is physical, COD-enabled, and its seller permits COD."""
+    if not product or product.product_type != Product.TYPE_PHYSICAL or not product.is_cod_eligible:
+        return False
+    return product.vendor is None or bool(product.vendor.is_cod_enabled)
+
+
+def is_variant_purchasable(product, variant):
+    """Return True if an active variant is digital or has available/backorderable physical stock."""
+    if not product or not variant or not variant.is_active:
+        return False
+    if product.product_type == Product.TYPE_DIGITAL:
+        return True
+    inv = getattr(variant, "inventory", None)
+    if not inv:
+        return False
+    return bool(inv.allow_backorder or inv.available_quantity > 0)
+
+
+def pick_primary_variant(product, *, prefer_discounted=False):
+    """
+    Pick the canonical display variant for cards and product detail from prefetched
+    active variants: prefer the lowest-priced purchasable active variant, else cheapest active.
+    When prefer_discounted=True, prioritize purchasable discounted variants first.
+    """
+    variants = [v for v in product.variants.all() if v.is_active]
+    if not variants:
+        return None
+    variants.sort(key=lambda v: (v.price, v.id))
+    if prefer_discounted:
+        for v in variants:
+            if v.compare_at_price and v.compare_at_price > v.price and is_variant_purchasable(product, v):
+                return v
+    for v in variants:
+        if is_variant_purchasable(product, v):
+            return v
+    return variants[0]
+
+
 def available_stock_q():
     """Return Q filter matching active purchasable digital or stocked physical variants."""
     return Q(variants__is_active=True) & (
@@ -110,7 +161,9 @@ def _eligible_id_base_qs():
 
 
 def _pick_recommended_ids(request, eligible_id_qs, limit=SECTION_LIMIT):
-    """Return recommended product IDs only when real behavioral or rating signals exist."""
+    """
+    Return (product_ids, is_personalized) from session/wishlist signals, or fall back to top-rated items.
+    """
     recent_ids = request.session.get("store_recently_viewed") or []
     if recent_ids:
         recent_cats = list(
@@ -125,31 +178,45 @@ def _pick_recommended_ids(request, eligible_id_qs, limit=SECTION_LIMIT):
                 .distinct()[:limit]
             )
             if rec_ids:
-                return rec_ids
+                return rec_ids, True
 
     if request.user.is_authenticated:
-        wish_cats = list(
-            Wishlist.objects.filter(user=request.user).values_list("product__category_id", flat=True)
+        wish_pairs = list(
+            Wishlist.objects.filter(user=request.user).values_list("product_id", "product__category_id")
         )
-        if wish_cats:
-            rec_ids = list(
-                eligible_id_qs.filter(category_id__in=wish_cats)
-                .order_by("-created_at")
-                .values_list("id", flat=True)
-                .distinct()[:limit]
-            )
-            if rec_ids:
-                return rec_ids
+        if wish_pairs:
+            wish_prod_ids = [pair[0] for pair in wish_pairs]
+            wish_cats = list({pair[1] for pair in wish_pairs if pair[1]})
+            if wish_cats:
+                rec_ids = list(
+                    eligible_id_qs.filter(category_id__in=wish_cats)
+                    .exclude(id__in=wish_prod_ids)
+                    .order_by("-created_at")
+                    .values_list("id", flat=True)
+                    .distinct()[:limit]
+                )
+                if not rec_ids:
+                    rec_ids = list(
+                        eligible_id_qs.filter(category_id__in=wish_cats)
+                        .order_by("-created_at")
+                        .values_list("id", flat=True)
+                        .distinct()[:limit]
+                    )
+                if rec_ids:
+                    return rec_ids, True
 
     approved_reviews = Q(reviews__status=ProductReview.STATUS_APPROVED)
-    return list(
-        eligible_id_qs.annotate(
-            avg_r=Avg("reviews__rating", filter=approved_reviews),
-            cnt_r=Count("reviews", filter=approved_reviews, distinct=True),
-        )
-        .filter(cnt_r__gt=0, avg_r__gte=4.0)
-        .order_by("-avg_r", "-cnt_r", "-created_at")
-        .values_list("id", flat=True)[:limit]
+    return (
+        list(
+            eligible_id_qs.annotate(
+                avg_r=Avg("reviews__rating", filter=approved_reviews),
+                cnt_r=Count("reviews", filter=approved_reviews, distinct=True),
+            )
+            .filter(cnt_r__gt=0, avg_r__gte=4.0)
+            .order_by("-avg_r", "-cnt_r", "-created_at")
+            .values_list("id", flat=True)[:limit]
+        ),
+        False,
     )
 
 
@@ -177,128 +244,129 @@ def get_featured_vendors(limit=FEATURED_SELLER_LIMIT):
     )
 
 
+def _root_tree_ids(root_cat):
+    """Return root category ID and all active direct child IDs."""
+    return [root_cat.id] + [c.id for c in root_cat.children.all() if c.is_active]
+
+
 def get_homepage_marketplace_context(request, root_categories):
     """
-    Assemble bounded homepage marketplace sections using a single deduplicated
-    product-hydration pass to minimize queries and eliminate N+1 overhead.
+    Assemble bounded homepage marketplace sections using targeted ID queries
+    and a single deduplicated product-hydration pass.
     """
     id_base = _eligible_id_base_qs()
 
-    # Fetch IDs cleanly using 1 bounded scan of newest eligible items plus targeted queries
-    recent_pool = list(
-        id_base.values_list(
-            "id",
-            "category_id",
-            "product_type",
-            "vendor_id",
-            "variants__compare_at_price",
-            "variants__price",
-        )
-        .order_by("-created_at")
-        .distinct()[:80]
+    seen_new = list(
+        id_base.order_by("-created_at").values_list("id", flat=True).distinct()[:SECTION_LIMIT]
     )
 
-    seen_new = []
-    deal_ids = []
-    digital_ids = []
-    seen_deal_set = set()
-    seen_digital_set = set()
-    seen_new_set = set()
-    cat_product_map = {}
+    discounted_stocked_q = (
+        Q(variants__is_active=True, variants__compare_at_price__gt=F("variants__price"))
+        & (
+            Q(product_type=Product.TYPE_DIGITAL)
+            | Q(variants__inventory__allow_backorder=True)
+            | Q(variants__inventory__quantity__gt=F("variants__inventory__reserved_quantity"))
+        )
+    )
+    deal_qs = Product.objects.filter(
+        eligible_vendor_q(),
+        discounted_stocked_q,
+        approval_status=Product.STATUS_APPROVED,
+        is_active=True,
+        category__is_active=True,
+    )
+    todays_deals_count = deal_qs.values("id").distinct().count()
+    deal_ids = (
+        list(deal_qs.order_by("-created_at").values_list("id", flat=True).distinct()[:SECTION_LIMIT])
+        if todays_deals_count
+        else []
+    )
 
-    for pid, cat_id, ptype, _, cmp_price, price in recent_pool:
-        if pid not in seen_new_set and len(seen_new) < SECTION_LIMIT:
-            seen_new.append(pid)
-            seen_new_set.add(pid)
-        if cmp_price and price is not None and cmp_price > price and pid not in seen_deal_set:
-            if len(deal_ids) < SECTION_LIMIT:
-                deal_ids.append(pid)
-                seen_deal_set.add(pid)
-        if ptype == Product.TYPE_DIGITAL and pid not in seen_digital_set and len(digital_ids) < 4:
-            digital_ids.append(pid)
-            seen_digital_set.add(pid)
-        cat_bucket = cat_product_map.setdefault(cat_id, [])
-        if pid not in cat_bucket:
-            cat_bucket.append(pid)
+    digital_ids = list(
+        id_base.filter(product_type=Product.TYPE_DIGITAL)
+        .order_by("-created_at")
+        .values_list("id", flat=True)
+        .distinct()[:4]
+    )
 
+    # Best Sellers: sum across ALL variants of currently eligible products, excluding cancelled & unpaid pending orders
     valid_sales = (
         Q(variants__order_items__isnull=False)
+        & (
+            Q(variants__order_items__suborder__master_order__online_payment_status=Order.ONLINE_STATUS_PAID)
+            | Q(variants__order_items__suborder__master_order__payment_method=Order.PAYMENT_METHOD_COD)
+        )
         & ~Q(variants__order_items__suborder__fulfillment_status=SubOrder.FULFILLMENT_CANCELLED)
         & ~Q(variants__order_items__suborder__master_order__order_status=Order.ORDER_STATUS_CANCELLED)
     )
+    eligible_product_ids = id_base.values("id")
     bestseller_ids = list(
-        id_base.annotate(sold_units=Sum("variants__order_items__quantity", filter=valid_sales))
+        Product.objects.filter(id__in=eligible_product_ids)
+        .annotate(sold_units=Sum("variants__order_items__quantity", filter=valid_sales))
         .filter(sold_units__gt=0)
         .order_by("-sold_units", "-created_at")
         .values_list("id", flat=True)[:SECTION_LIMIT]
     )
 
     approved_reviews = Q(reviews__status=ProductReview.STATUS_APPROVED)
-    featured_ids = list(
+    featured_candidates = list(
         id_base.annotate(
             is_first_party_rank=Case(When(vendor__isnull=True, then=Value(0)), default=Value(1)),
             rev_cnt=Count("reviews", filter=approved_reviews, distinct=True),
         )
         .order_by("is_first_party_rank", "-rev_cnt", "-created_at")
         .values_list("id", flat=True)
-        .distinct()[:SECTION_LIMIT]
+        .distinct()[: SECTION_LIMIT * 2]
     )
+    # Reduce duplication with already selected showcase IDs when surplus candidates exist
+    already_featured_pool = set(seen_new)
+    non_dup_featured = [pid for pid in featured_candidates if pid not in already_featured_pool]
+    if len(non_dup_featured) >= 4:
+        featured_ids = non_dup_featured[:SECTION_LIMIT]
+    else:
+        featured_ids = featured_candidates[:SECTION_LIMIT]
 
-    recommended_ids = _pick_recommended_ids(request, id_base, limit=SECTION_LIMIT)
+    recommended_ids, is_personalized_recs = _pick_recommended_ids(request, id_base, limit=SECTION_LIMIT)
 
-    # Category showcases derived cleanly from configured categories (zero extra queries if already in pool)
-    showcase_specs = [
-        (
-            "electronics",
-            "TECH & GADGETS",
-            "Electronics",
-            "Gadgets, audio accessories, and everyday workspace tech",
-            ("electronic", "tech", "gadget", "laptop", "computer", "audio", "keyboard", "headphone", "watch"),
-        ),
-        (
-            "fashion-lifestyle",
-            "STYLE & EVERYDAY",
-            "Fashion & Lifestyle",
-            "Apparel, footwear, accessories, and daily essentials",
-            ("fashion", "clothing", "apparel", "shoe", "footwear", "wear", "lifestyle", "home", "kitchen"),
-        ),
-        (
-            "books-learning",
-            "STUDY & READING",
-            "Books & Learning",
-            "Exam guides, notebooks, study kits, and desk organizers",
-            ("book", "study", "learning", "education", "exam", "stationery", "notes", "academic"),
-        ),
-    ]
+    # Data-driven Category Showcases: prefer primary showcase departments first, then any active root category
+    preferred_keywords = (
+        ("TECH & GADGETS", ("electronic", "tech", "gadget", "laptop", "computer", "audio", "keyboard", "headphone", "watch")),
+        ("STYLE & EVERYDAY", ("fashion", "clothing", "apparel", "shoe", "footwear", "wear", "lifestyle", "home", "kitchen")),
+        ("STUDY & READING", ("book", "study", "learning", "education", "exam", "stationery", "notes", "academic")),
+    )
+    used_root_ids = set()
+    ordered_showcase_roots = []
+    for eyebrow, keywords in preferred_keywords:
+        matched_roots, _ = _match_categories_by_keywords(root_categories, keywords)
+        for root in matched_roots:
+            if root.id not in used_root_ids:
+                ordered_showcase_roots.append((root, eyebrow))
+                used_root_ids.add(root.id)
+                break
 
-    showcase_id_lists = {}
-    showcase_urls = {}
-    for sec_id, _, _, _, keywords in showcase_specs:
-        matched_roots, cat_ids = _match_categories_by_keywords(root_categories, keywords)
-        if cat_ids:
-            collected = []
-            for cid in cat_ids:
-                for pid in cat_product_map.get(cid, []):
-                    if pid not in collected:
-                        collected.append(pid)
-                    if len(collected) >= 4:
-                        break
-                if len(collected) >= 4:
-                    break
-            if not collected:
-                collected = list(
-                    id_base.filter(category_id__in=cat_ids)
-                    .order_by("-created_at")
-                    .values_list("id", flat=True)
-                    .distinct()[:4]
-                )
-            if collected:
-                showcase_id_lists[sec_id] = collected
-                showcase_urls[sec_id] = _store_url(category=matched_roots[0].slug)
+    if len(ordered_showcase_roots) < 3:
+        for root in root_categories:
+            if root.id not in used_root_ids:
+                ordered_showcase_roots.append((root, "DEPARTMENT HIGHLIGHTS"))
+                used_root_ids.add(root.id)
+            if len(ordered_showcase_roots) >= 3:
+                break
+
+    showcase_entries = []
+    for root, eyebrow in ordered_showcase_roots:
+        tree_ids = _root_tree_ids(root)
+        collected = list(
+            id_base.filter(category_id__in=tree_ids)
+            .order_by("-created_at")
+            .values_list("id", flat=True)
+            .distinct()[:4]
+        )
+        if collected:
+            showcase_entries.append((f"cat-{root.slug}", eyebrow, root.name, f"Browse approved items in {root.name}", _store_url(category=root.slug), collected))
 
     # Collect union of all product IDs needed and hydrate ONCE
     needed_ids = set(seen_new) | set(deal_ids) | set(bestseller_ids) | set(featured_ids) | set(recommended_ids) | set(digital_ids)
-    for ids in showcase_id_lists.values():
+    for _, _, _, _, _, ids in showcase_entries:
         needed_ids.update(ids)
 
     products_by_id = {}
@@ -339,7 +407,7 @@ def get_homepage_marketplace_context(request, root_categories):
         "best-sellers",
         "MOST POPULAR",
         "Best Sellers",
-        "Top-ordered products verified by real marketplace orders",
+        "Top-ordered products verified by confirmed marketplace orders",
         _store_url(sort="rating"),
         bestseller_ids,
     )
@@ -355,28 +423,31 @@ def get_homepage_marketplace_context(request, root_categories):
         "new-arrivals",
         "JUST ADDED",
         "New Arrivals",
-        "Latest approved products ready for immediate checkout",
+        "Latest approved physical listings and digital previews",
         _store_url(sort="newest"),
         seen_new,
     )
     _add_section(
         "recommended-products",
-        "TAILORED PICKS",
-        "Recommended for You",
-        "Selected from your browsing history, wishlist, or top-rated items",
+        "TAILORED PICKS" if is_personalized_recs else "CUSTOMER FAVORITES",
+        "Recommended for You" if is_personalized_recs else "Top Rated Products",
+        (
+            "Selected from your recent browsing history and saved wishlist"
+            if is_personalized_recs
+            else "Highest-rated approved products across NPTOR Marketplace"
+        ),
         _store_url(sort="rating"),
         recommended_ids,
     )
 
-    for sec_id, eyebrow, title, subtitle, _ in showcase_specs:
-        if sec_id in showcase_id_lists:
-            _add_section(sec_id, eyebrow, title, subtitle, showcase_urls[sec_id], showcase_id_lists[sec_id])
+    for sec_id, eyebrow, title, subtitle, url, ids in showcase_entries:
+        _add_section(sec_id, eyebrow, title, subtitle, url, ids)
 
     _add_section(
         "digital-products",
-        "INSTANT ACCESS",
+        "DIGITAL PREVIEW",
         "Digital Products",
-        "Downloadable guides, mock test packs, and digital resources",
+        "Preview downloadable guides and study packs (public digital checkout launching soon)",
         _store_url(product_type=Product.TYPE_DIGITAL),
         digital_ids,
     )
@@ -385,10 +456,8 @@ def get_homepage_marketplace_context(request, root_categories):
     cat_to_root = {}
     roots = list(root_categories[:CATEGORY_TILE_LIMIT])
     for root in roots:
-        cat_to_root[root.id] = root.id
-        for child in root.children.all():
-            if child.is_active:
-                cat_to_root[child.id] = root.id
+        for cid in _root_tree_ids(root):
+            cat_to_root[cid] = root.id
 
     rep_images = {}
     for prod in products_by_id.values():
@@ -412,5 +481,5 @@ def get_homepage_marketplace_context(request, root_categories):
         "marketplace_sections": sections,
         "featured_vendors": featured_vendors,
         "has_marketplace_products": bool(seen_new),
-        "todays_deals_count": len(deal_ids),
+        "todays_deals_count": todays_deals_count,
     }

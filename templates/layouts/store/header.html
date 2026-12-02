@@ -79,9 +79,9 @@
               <i class="fa fa-user-circle mr-1" aria-hidden="true"></i>
               <span>{{ user.first_name|default:user.username }}</span>
             </a>
-            <a href="#" class="button is-small is-light ml-2" onclick="event.preventDefault(); openLogoutModal();" aria-label="Log out">
+            <button type="button" class="button is-small is-light ml-2" onclick="openLogoutModal();" aria-label="Log out">
               <i class="fa fa-right-from-bracket" aria-hidden="true"></i>
-            </a>
+            </button>
           </div>
           <a href="{% url 'orders:customer_order_list' %}" class="store-header-action-link is-hidden-mobile mr-2" title="My Orders">
             <i class="fa fa-box" aria-hidden="true"></i>

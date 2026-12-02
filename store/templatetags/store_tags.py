@@ -1,7 +1,10 @@
 import re
+from urllib.parse import urlencode
 from django import template
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
+
+from store.selectors import is_product_cod_eligible, pick_primary_variant
 
 register = template.Library()
 
@@ -133,4 +136,37 @@ def discount_percentage(price, compare_at_price):
     except Exception:
         return 0
     return 0
+
+
+@register.filter(name="primary_active_variant")
+def primary_active_variant(product, prefer_discounted=False):
+    """Return the canonical purchasable active variant from prefetched variants."""
+    if not product:
+        return None
+    return pick_primary_variant(product, prefer_discounted=bool(prefer_discounted))
+
+
+@register.filter(name="is_cod_available")
+def is_cod_available(product):
+    """Return True if physical product and its seller both allow Cash on Delivery."""
+    return is_product_cod_eligible(product)
+
+
+@register.simple_tag(takes_context=True)
+def catalog_url(context, **updates):
+    """
+    Build a catalog query string preserving existing active filters while updating
+    or removing specific query keys (pass key=None or key='' to remove).
+    """
+    request = context.get("request")
+    params = request.GET.copy() if request is not None else {}
+    if "page" not in updates:
+        params.pop("page", None)
+    for key, val in updates.items():
+        if val in (None, "", False):
+            params.pop(key, None)
+        else:
+            params[key] = str(val)
+    encoded = params.urlencode() if hasattr(params, "urlencode") else urlencode(params)
+    return f"?{encoded}" if encoded else "?"
 

@@ -31,6 +31,16 @@
   <!-- Full-Width Store Content Container (No Global Sidebar) -->
   <div class="store-main-container">
     <main id="main-content" class="store-viewport" tabindex="-1">
+      {% if messages %}
+        <div class="store-messages-wrap mb-4" role="status" aria-live="polite">
+          {% for message in messages %}
+            <div class="notification is-light {% if 'error' in message.tags %}is-danger{% elif 'warning' in message.tags %}is-warning{% elif 'success' in message.tags %}is-success{% else %}is-info{% endif %} mb-2">
+              <button type="button" class="delete" aria-label="Dismiss notification" onclick="this.parentElement.remove();"></button>
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
       {% block content %}{% endblock %}
     </main>
   </div>
@@ -81,7 +91,10 @@ document.addEventListener("keydown", function (event) {
     if (drawer && !drawer.hidden) {
       drawer.hidden = true;
       drawer.setAttribute("aria-hidden", "true");
-      if (toggle) toggle.setAttribute("aria-expanded", "false");
+      if (toggle) {
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.focus();
+      }
     }
   }
 });
@@ -94,6 +107,12 @@ document.addEventListener("DOMContentLoaded", function () {
     drawer.hidden = !isOpen;
     drawer.setAttribute("aria-hidden", String(!isOpen));
     toggle.setAttribute("aria-expanded", String(isOpen));
+    if (isOpen) {
+      const target = closeBtn || drawer.querySelector("a[href], button");
+      if (target) target.focus();
+    } else {
+      toggle.focus();
+    }
   }
   toggle.addEventListener("click", function () {
     setDrawerOpen(drawer.hidden);
@@ -103,6 +122,13 @@ document.addEventListener("DOMContentLoaded", function () {
       setDrawerOpen(false);
     });
   }
+  document.addEventListener("click", function (event) {
+    if (!drawer.hidden && !drawer.contains(event.target) && !toggle.contains(event.target)) {
+      drawer.hidden = true;
+      drawer.setAttribute("aria-hidden", "true");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+  });
 });
 </script>
 {% block extra_js %}{% endblock %}

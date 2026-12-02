@@ -42,7 +42,9 @@
         <ul>
           <li><a href="{% url 'vendors:onboarding' %}">Become a Seller</a></li>
           {% if user.is_authenticated %}
-            <li><a href="{% url 'store:vendor_product_list' %}">Seller Product Portal</a></li>
+            {% if store_user_is_vendor %}
+              <li><a href="{% url 'store:vendor_product_list' %}">Seller Product Portal</a></li>
+            {% endif %}
             <li><a href="{% url 'pages:feedback' %}">Help &amp; Feedback</a></li>
           {% else %}
             <li><a href="{% url 'pages:contact' %}">Help &amp; Support</a></li>
@@ -56,7 +58,7 @@
     </div>
 
     <div class="nptor-mp-footer-bottom">
-      <span>&copy; {{ site_name|default:"NPTOR" }} {{ now|date:"Y" }}. All rights reserved.</span>
+      <span>&copy; {{ site_name|default:"NPTOR" }} {% now "Y" %}. All rights reserved.</span>
       <span>Made for shoppers, sellers &amp; learners in Nepal and worldwide.</span>
     </div>
   </div>

@@ -1679,12 +1679,18 @@ html[data-theme="dark"] .store-empty-box,
   position: relative;
 }
 
-.store-card-wishlist-btn {
+.store-card-wishlist-form {
   position: absolute;
   top: 8px;
   right: 8px;
+  z-index: 2;
+  margin: 0;
+}
+
+.store-card-wishlist-btn {
   width: 32px;
   height: 32px;
+  padding: 0;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 50%;
@@ -1693,7 +1699,7 @@ html[data-theme="dark"] .store-empty-box,
   justify-content: center;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
   transition: all 0.15s ease;
-  z-index: 2;
+  cursor: pointer;
 }
 
 .store-card-wishlist-btn:hover {

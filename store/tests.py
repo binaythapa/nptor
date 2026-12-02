@@ -579,3 +579,209 @@ class StoreSelectorAndVendorFilteringTests(TestCase):
         vendor_res = self.client.get(reverse("store:product_list"), {"vendor": self.vendor_active.slug})
         self.assertEqual(vendor_res.status_code, 200)
         self.assertContains(vendor_res, "Approved Active Item")
+
+    def test_direct_cart_review_wishlist_and_checkout_block_suspended_vendor_and_inactive_category(self):
+        from django.core.exceptions import ValidationError
+        from cart.models import Cart, CartItem
+        from cart.services.cart_service import CartService, InactiveProductError
+        from orders.models import Order, ShippingAddress
+        from orders.services.checkout_service import CheckoutService
+        from store.models import Wishlist
+
+        shopper = User.objects.create_user(username="shopper_elg", email="elg@example.com", password="pass")
+        susp_var = self.suspended_prod.variants.first()
+        ProductInventory.objects.create(variant=susp_var, quantity=5, reserved_quantity=0)
+
+        inactive_cat = Category.objects.create(name="Archived Cat", slug="archived-cat", is_active=False)
+        inactive_cat_prod = Product.objects.create(
+            vendor=self.vendor_active,
+            title="Hidden Archived Cat Product",
+            slug="hidden-archived-cat-product",
+            category=inactive_cat,
+            product_type=Product.TYPE_PHYSICAL,
+            approval_status=Product.STATUS_APPROVED,
+            is_active=True,
+        )
+        inactive_cat_var = ProductVariant.objects.create(
+            product=inactive_cat_prod,
+            sku="ARC-CAT-1",
+            price=Decimal("500.00"),
+            is_active=True,
+        )
+        ProductInventory.objects.create(variant=inactive_cat_var, quantity=5, reserved_quantity=0)
+
+        self.client.force_login(shopper)
+
+        # Direct cart POST rejected for suspended vendor and inactive category
+        self.client.post(reverse("cart:add", args=[susp_var.id]), {"quantity": 1}, follow=True)
+        self.client.post(reverse("cart:add", args=[inactive_cat_var.id]), {"quantity": 1}, follow=True)
+        self.assertEqual(CartItem.objects.filter(cart__user=shopper).count(), 0)
+
+        # Review & wishlist reject suspended vendor & inactive category
+        self.assertEqual(self.client.post(reverse("store:submit_product_review", args=[self.suspended_prod.slug]), {"rating": 5, "title": "x", "content": "y"}).status_code, 404)
+        self.assertEqual(self.client.post(reverse("store:submit_product_review", args=[inactive_cat_prod.slug]), {"rating": 5, "title": "x", "content": "y"}).status_code, 404)
+        self.assertEqual(self.client.post(reverse("store:wishlist_toggle", args=[self.suspended_prod.id])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("store:wishlist_toggle", args=[inactive_cat_prod.id])).status_code, 404)
+
+        # Checkout revalidates after vendor suspension mid-session
+        phys_prod = Product.objects.create(
+            vendor=self.vendor_active,
+            title="Soon Suspended Physical Item",
+            slug="soon-suspended-item",
+            category=self.cat,
+            product_type=Product.TYPE_PHYSICAL,
+            approval_status=Product.STATUS_APPROVED,
+            is_active=True,
+        )
+        phys_var = ProductVariant.objects.create(product=phys_prod, sku="SOON-SUSP-1", price=Decimal("800.00"), is_active=True)
+        ProductInventory.objects.create(variant=phys_var, quantity=5, reserved_quantity=0)
+
+        cart = Cart.objects.create(user=shopper, currency="NPR")
+        CartService.add_to_cart(cart, phys_var.id, quantity=1)
+        self.vendor_active.status = VendorProfile.STATUS_SUSPENDED
+        self.vendor_active.save(update_fields=["status"])
+
+        address = ShippingAddress.objects.create(
+            user=shopper,
+            full_name="Test Buyer",
+            street_address_1="Lazimpat",
+            city="Kathmandu",
+            district="Kathmandu",
+            province="Bagmati",
+            country="NP",
+        )
+        with self.assertRaises((InactiveProductError, ValidationError)):
+            CheckoutService.prepare_checkout(cart=cart, user=shopper, shipping_address=address, payment_method=Order.PAYMENT_METHOD_COD)
+        self.assertEqual(cart.items.count(), 0)
+
+        # Restore active status for remaining assertions in other methods
+        self.vendor_active.status = VendorProfile.STATUS_ACTIVE
+        self.vendor_active.save(update_fields=["status"])
+        self.assertFalse(Wishlist.objects.filter(user=shopper).exists())
+
+    def test_wishlist_post_csrf_and_bounded_query_count(self):
+        from django.db import connection
+        from django.test import Client
+        from django.test.utils import CaptureQueriesContext
+        from store.models import Wishlist
+
+        shopper = User.objects.create_user(username="wish_user", email="wish@example.com", password="pass")
+        for idx in range(6):
+            p = Product.objects.create(
+                vendor=self.vendor_active,
+                title=f"Wishlist Item {idx}",
+                slug=f"wishlist-item-{idx}",
+                category=self.cat,
+                product_type=Product.TYPE_PHYSICAL,
+                approval_status=Product.STATUS_APPROVED,
+                is_active=True,
+            )
+            v = ProductVariant.objects.create(product=p, sku=f"WSH-{idx}", price=Decimal("500.00"), is_active=True)
+            ProductInventory.objects.create(variant=v, quantity=4, reserved_quantity=0)
+            Wishlist.objects.create(user=shopper, product=p)
+
+        # GET rejected with 405
+        self.client.force_login(shopper)
+        toggle_url = reverse("store:wishlist_toggle", args=[self.active_prod.id])
+        self.assertEqual(self.client.get(toggle_url).status_code, 405)
+
+        # CSRF enforced on POST
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(shopper)
+        self.assertEqual(csrf_client.post(toggle_url).status_code, 403)
+
+        # Wishlist page renders in O(1) bounded queries regardless of item count
+        with CaptureQueriesContext(connection) as queries_six:
+            res = self.client.get(reverse("store:wishlist_view"))
+        self.assertEqual(res.status_code, 200)
+        self.assertLessEqual(len(queries_six), 18, f"Expected <= 18 constant queries for 6 wishlist items, ran {len(queries_six)}")
+
+    def test_variants_backorders_cod_and_pagination_filter_preservation(self):
+        # Vendor with COD disabled
+        no_cod_user = User.objects.create_user(username="nocod_seller", email="nocod@example.com", password="pass")
+        no_cod_vendor = VendorProfile.objects.create(
+            user=no_cod_user,
+            store_name="No COD Store",
+            slug="no-cod-store",
+            status=VendorProfile.STATUS_ACTIVE,
+            is_cod_enabled=False,
+        )
+        # Physical product with inactive cheap variant + backorder stocked variant
+        multi_prod = Product.objects.create(
+            vendor=no_cod_vendor,
+            title="Multi Variant Backorder Gear",
+            slug="multi-variant-backorder-gear",
+            category=self.cat,
+            product_type=Product.TYPE_PHYSICAL,
+            approval_status=Product.STATUS_APPROVED,
+            is_active=True,
+            is_cod_eligible=True,
+        )
+        v_inactive = ProductVariant.objects.create(
+            product=multi_prod,
+            sku="MULTI-INACT",
+            variant_name="Old Edition",
+            price=Decimal("100.00"),
+            is_active=False,
+        )
+        ProductInventory.objects.create(variant=v_inactive, quantity=0, reserved_quantity=0)
+        v_backorder = ProductVariant.objects.create(
+            product=multi_prod,
+            sku="MULTI-BACK",
+            variant_name="New Edition",
+            price=Decimal("750.00"),
+            compare_at_price=Decimal("1000.00"),
+            is_active=True,
+        )
+        ProductInventory.objects.create(variant=v_backorder, quantity=0, reserved_quantity=0, allow_backorder=True)
+
+        # Inactive cheap variant must not trigger max_price=150 match
+        max_price_res = self.client.get(reverse("store:product_list"), {"max_price": "150"})
+        self.assertNotContains(max_price_res, "Multi Variant Backorder Gear")
+
+        # Detail view selects active backorder variant, enables add-to-cart, and marks Prepaid Only (vendor COD disabled)
+        detail_res = self.client.get(reverse("store:product_detail", args=[multi_prod.slug]))
+        self.assertEqual(detail_res.status_code, 200)
+        self.assertContains(detail_res, "Available (Backorder)")
+        self.assertContains(detail_res, "NPR 750.00")
+        self.assertContains(detail_res, "Prepaid Only")
+        self.assertNotContains(detail_res, "Cash on Delivery Available")
+        self.assertNotContains(detail_res, "MULTI-INACT")
+
+        # Bounded search query length
+        long_q = "a" * 200
+        q_res = self.client.get(reverse("store:product_list"), {"q": long_q})
+        self.assertEqual(len(q_res.context["search_query"]), 120)
+
+        # Pagination + toolbar preserve deals=1, product_type, vendor
+        for idx in range(14):
+            p = Product.objects.create(
+                vendor=self.vendor_active,
+                title=f"Deal Paginated Item {idx}",
+                slug=f"deal-paginated-item-{idx}",
+                category=self.cat,
+                product_type=Product.TYPE_PHYSICAL,
+                approval_status=Product.STATUS_APPROVED,
+                is_active=True,
+            )
+            var = ProductVariant.objects.create(
+                product=p,
+                sku=f"DP-{idx}",
+                price=Decimal("500.00"),
+                compare_at_price=Decimal("700.00"),
+                is_active=True,
+            )
+            ProductInventory.objects.create(variant=var, quantity=3, reserved_quantity=0)
+
+        deals_p1 = self.client.get(
+            reverse("store:product_list"),
+            {"deals": "1", "vendor": self.vendor_active.slug, "product_type": "physical"},
+        )
+        self.assertEqual(deals_p1.status_code, 200)
+        html_p1 = deals_p1.content.decode("utf-8")
+        self.assertIn('name="deals" value="1"', html_p1)
+        self.assertIn(f'name="vendor" value="{self.vendor_active.slug}"', html_p1)
+        self.assertIn('name="product_type" value="physical"', html_p1)
+        self.assertIn("page=2", html_p1)
+        self.assertIn("deals=1", html_p1)
+        self.assertIn(f"vendor={self.vendor_active.slug}", html_p1)

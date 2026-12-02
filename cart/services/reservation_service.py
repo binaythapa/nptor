@@ -3,8 +3,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from cart.models import Cart, StockReservation
-from cart.services.cart_service import InsufficientStockError
+from cart.services.cart_service import InactiveProductError, InsufficientStockError
 from store.models import Product, ProductInventory
+from store.selectors import is_product_storefront_eligible
 
 
 class ReservationService:
@@ -27,11 +28,18 @@ class ReservationService:
             cls.release_cart_reservations(cart)
 
             # Sort variants by ID to ensure deterministic lock ordering and prevent deadlocks
-            items = list(cart.items.select_related("variant", "variant__product").order_by("variant_id"))
+            items = list(
+                cart.items.select_related(
+                    "variant", "variant__product", "variant__product__vendor", "variant__product__category"
+                ).order_by("variant_id")
+            )
 
             for item in items:
                 variant = item.variant
                 product = variant.product
+
+                if not variant.is_active or not is_product_storefront_eligible(product):
+                    raise InactiveProductError(f"'{product.title}' is no longer available for purchase.")
 
                 if product.product_type != Product.TYPE_PHYSICAL:
                     continue  # Digital products do not hold physical inventory

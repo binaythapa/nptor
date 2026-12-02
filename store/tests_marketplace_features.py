@@ -281,8 +281,13 @@ class StoreMarketplaceFeaturesTests(TestCase):
         self.client.login(username="shopper1", password="password123")
         toggle_url = reverse("store:wishlist_toggle", kwargs={"product_id": self.prod_shoes.id})
 
-        # Add to wishlist
-        res_add = self.client.get(toggle_url)
+        # GET must not mutate state
+        res_get = self.client.get(toggle_url)
+        self.assertEqual(res_get.status_code, 405)
+        self.assertFalse(Wishlist.objects.filter(user=self.user, product=self.prod_shoes).exists())
+
+        # Add to wishlist via POST
+        res_add = self.client.post(toggle_url)
         self.assertEqual(res_add.status_code, 302)
         self.assertTrue(Wishlist.objects.filter(user=self.user, product=self.prod_shoes).exists())
 
@@ -292,8 +297,8 @@ class StoreMarketplaceFeaturesTests(TestCase):
         self.assertEqual(res_page.status_code, 200)
         self.assertContains(res_page, "Pro Stride Road Running Shoes")
 
-        # Remove from wishlist
-        res_remove = self.client.get(toggle_url)
+        # Remove from wishlist via POST
+        res_remove = self.client.post(toggle_url)
         self.assertEqual(res_remove.status_code, 302)
         self.assertFalse(Wishlist.objects.filter(user=self.user, product=self.prod_shoes).exists())
 

@@ -2,6 +2,7 @@ from django.db.models import Sum
 
 from cart.models import Cart, CartItem
 from store.selectors import get_active_root_categories
+from vendors.models import VendorProfile
 
 
 def store_context(request):
@@ -35,9 +36,19 @@ def store_context(request):
     except Exception:
         categories = []
 
+    is_active_vendor = False
+    try:
+        if request.user.is_authenticated:
+            is_active_vendor = VendorProfile.objects.filter(
+                user=request.user, status=VendorProfile.STATUS_ACTIVE
+            ).exists()
+    except Exception:
+        is_active_vendor = False
+
     return {
         "store_header_categories": categories,
         "store_cart_count": cart_count,
+        "store_user_is_vendor": is_active_vendor,
         "store_query": request.GET.get("q", "") if hasattr(request, "GET") else "",
         "store_category_slug": request.GET.get("category", "") if hasattr(request, "GET") else "",
     }

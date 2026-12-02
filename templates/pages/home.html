@@ -15,13 +15,13 @@
     <div class="nptor-hero-carousel" data-hero-carousel>
       <div class="nptor-hero-slides">
         <!-- Slide 1: Primary E-Commerce Marketplace -->
-        <div class="nptor-hero-slide is-active" data-hero-slide="0">
+        <div class="nptor-hero-slide is-active" id="hero-slide-0" role="tabpanel" aria-labelledby="hero-tab-0" data-hero-slide="0">
           <div class="nptor-hero-slide-grid">
             <div class="nptor-hero-copy">
               <span class="nptor-hero-pill">
                 <i class="fa fa-store mr-1" aria-hidden="true"></i> NPTOR Marketplace
               </span>
-              <h1 class="nptor-hero-heading">Shop Verified Goods Across Nepal &amp; Instant Digital Resources</h1>
+              <h1 class="nptor-hero-heading">Shop Verified Goods Across Nepal &amp; Explore Digital Resources</h1>
               <p class="nptor-hero-lead">
                 Discover NPTOR Official products and approved third-party sellers with transparent NPR pricing, verified seller attribution, and Cash on Delivery across Nepal.
               </p>
@@ -55,14 +55,14 @@
                 <i class="fa fa-truck-fast" aria-hidden="true"></i>
                 <div>
                   <strong>Nepal COD &amp; Tracked Delivery</strong>
-                  <span>Pay securely or choose Cash on Delivery</span>
+                  <span>Cash on Delivery available on eligible physical goods</span>
                 </div>
               </div>
               <div class="nptor-hero-highlight-card">
                 <i class="fa fa-cloud-arrow-down" aria-hidden="true"></i>
                 <div>
-                  <strong>Instant Digital Downloads</strong>
-                  <span>Protected files &amp; study guides available worldwide</span>
+                  <strong>Digital Resources (Preview)</strong>
+                  <span>Preview upcoming digital study guides &mdash; public digital checkout launching soon</span>
                 </div>
               </div>
             </div>
@@ -70,15 +70,15 @@
         </div>
 
         <!-- Slide 2: Today's Deals / Multi-Category Shopping -->
-        <div class="nptor-hero-slide" data-hero-slide="1" hidden>
+        <div class="nptor-hero-slide" id="hero-slide-1" role="tabpanel" aria-labelledby="hero-tab-1" data-hero-slide="1" hidden>
           <div class="nptor-hero-slide-grid">
             <div class="nptor-hero-copy">
               <span class="nptor-hero-pill is-accent">
                 <i class="fa fa-tags mr-1" aria-hidden="true"></i> Curated Categories &amp; Value
               </span>
-              <h2 class="nptor-hero-heading">Electronics, Fashion, Books &amp; Digital Essentials</h2>
+              <h2 class="nptor-hero-heading">Electronics, Fashion, Books &amp; Digital Previews</h2>
               <p class="nptor-hero-lead">
-                Compare physical and digital listings cleanly, filter by price or live availability, and check out from multiple sellers in one unified order.
+                Compare listings cleanly, filter by price or live availability, and check out physical goods from verified sellers across Nepal.
               </p>
               <div class="nptor-hero-actions">
                 {% if todays_deals_count > 0 %}
@@ -89,7 +89,7 @@
                 {% endif %}
                 <a href="{% url 'store:product_list' %}?product_type=digital" class="button is-primary is-medium">
                   <span class="icon"><i class="fa fa-cloud-arrow-down" aria-hidden="true"></i></span>
-                  <span>Digital Storefront</span>
+                  <span>Preview Digital Catalog</span>
                 </a>
                 <a href="{% url 'vendors:onboarding' %}" class="button is-light is-medium">
                   <span>Sell on NPTOR</span>
@@ -113,7 +113,7 @@
         </div>
 
         <!-- Slide 3: Education & Learning Ecosystem -->
-        <div class="nptor-hero-slide" data-hero-slide="2" hidden>
+        <div class="nptor-hero-slide" id="hero-slide-2" role="tabpanel" aria-labelledby="hero-tab-2" data-hero-slide="2" hidden>
           <div class="nptor-hero-slide-grid">
             <div class="nptor-hero-copy">
               <span class="nptor-hero-pill is-edu">
@@ -159,9 +159,9 @@
           <i class="fa fa-chevron-left" aria-hidden="true"></i>
         </button>
         <div class="nptor-hero-dots" role="tablist" aria-label="Select promotion slide">
-          <button type="button" class="nptor-hero-dot is-active" data-hero-dot="0" aria-label="Slide 1" aria-selected="true"></button>
-          <button type="button" class="nptor-hero-dot" data-hero-dot="1" aria-label="Slide 2" aria-selected="false"></button>
-          <button type="button" class="nptor-hero-dot" data-hero-dot="2" aria-label="Slide 3" aria-selected="false"></button>
+          <button type="button" id="hero-tab-0" role="tab" class="nptor-hero-dot is-active" data-hero-dot="0" aria-controls="hero-slide-0" aria-label="Slide 1" aria-selected="true" tabindex="0"></button>
+          <button type="button" id="hero-tab-1" role="tab" class="nptor-hero-dot" data-hero-dot="1" aria-controls="hero-slide-1" aria-label="Slide 2" aria-selected="false" tabindex="-1"></button>
+          <button type="button" id="hero-tab-2" role="tab" class="nptor-hero-dot" data-hero-dot="2" aria-controls="hero-slide-2" aria-label="Slide 3" aria-selected="false" tabindex="-1"></button>
         </div>
         <button type="button" class="nptor-hero-arrow" data-hero-next aria-label="Next promotion slide">
           <i class="fa fa-chevron-right" aria-hidden="true"></i>

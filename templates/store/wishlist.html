@@ -33,7 +33,7 @@
         <div class="columns is-multiline store-product-grid">
             {% for item in wishlist_items %}
                 {% with p=item.product %}
-                    {% with v=p.variants.first %}
+                    {% with v=p|primary_active_variant %}
                         <div class="column is-3-widescreen is-4-desktop is-6-tablet is-12-mobile">
                             <div class="card store-product-card">
                                 <div class="store-card-thumb py-5 has-text-centered">
@@ -60,8 +60,14 @@
                                                 Price on request
                                             {% endif %}
                                         </div>
-                                        {% if v and v.inventory %}
-                                            {% if v.inventory.available_quantity > 0 %}
+                                        {% if p.is_digital %}
+                                            {% if request.user.is_staff %}
+                                                <span class="tag is-info is-light is-rounded">Digital</span>
+                                            {% else %}
+                                                <span class="tag is-warning is-light is-rounded">Preview Only</span>
+                                            {% endif %}
+                                        {% elif v and v.inventory %}
+                                            {% if v.inventory.available_quantity > 0 or v.inventory.allow_backorder %}
                                                 <span class="tag is-success is-light is-rounded">In Stock</span>
                                             {% else %}
                                                 <span class="tag is-danger is-light is-rounded">Out of Stock</span>
@@ -69,7 +75,11 @@
                                         {% endif %}
                                     </div>
                                     <div class="buttons are-small">
-                                        {% if v and v.inventory and v.inventory.available_quantity > 0 %}
+                                        {% if p.is_digital and not request.user.is_staff %}
+                                            <a href="{% url 'store:product_detail' p.slug %}" class="button is-light is-small mr-2">
+                                                View Preview
+                                            </a>
+                                        {% elif v and p.is_digital or v and v.inventory and v.inventory.available_quantity > 0 or v and v.inventory and v.inventory.allow_backorder %}
                                             <form method="post" action="{% url 'cart:add' v.id %}" class="is-inline mr-2">
                                                 {% csrf_token %}
                                                 <button type="submit" class="button is-primary is-small">
@@ -81,9 +91,12 @@
                                                 View Details
                                             </a>
                                         {% endif %}
-                                        <a href="{% url 'store:wishlist_toggle' p.id %}" class="button is-light is-danger is-small" title="Remove from wishlist">
-                                            <i class="fas fa-trash-alt"></i>
-                                        </a>
+                                        <form method="post" action="{% url 'store:wishlist_toggle' p.id %}" class="is-inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="button is-light is-danger is-small" title="Remove from wishlist" aria-label="Remove from wishlist">
+                                                <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                                            </button>
+                                        </form>
                                     </div>
                                 </div>
                             </div>

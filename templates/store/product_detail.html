@@ -99,10 +99,13 @@
                     <div class="level-right">
                         <!-- Wishlist Toggle -->
                         {% if request.user.is_authenticated %}
-                            <a href="{% url 'store:wishlist_toggle' product.id %}" class="button is-small is-rounded store-wishlist-btn {% if is_wishlisted %}is-danger is-light{% else %}is-light{% endif %}" id="wishlistToggleBtn" title="{% if is_wishlisted %}Remove from Wishlist{% else %}Add to Wishlist{% endif %}">
-                                <span class="icon"><i class="{% if is_wishlisted %}fas fa-heart has-text-danger{% else %}far fa-heart{% endif %}"></i></span>
-                                <span>{% if is_wishlisted %}Saved to Wishlist{% else %}Add to Wishlist{% endif %}</span>
-                            </a>
+                            <form method="post" action="{% url 'store:wishlist_toggle' product.id %}" class="is-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="button is-small is-rounded store-wishlist-btn {% if is_wishlisted %}is-danger is-light{% else %}is-light{% endif %}" id="wishlistToggleBtn" title="{% if is_wishlisted %}Remove from Wishlist{% else %}Add to Wishlist{% endif %}">
+                                    <span class="icon"><i class="{% if is_wishlisted %}fas fa-heart has-text-danger{% else %}far fa-heart{% endif %}"></i></span>
+                                    <span>{% if is_wishlisted %}Saved to Wishlist{% else %}Add to Wishlist{% endif %}</span>
+                                </button>
+                            </form>
                         {% else %}
                             <a href="{% url 'accounts:request-login-otp' %}?next={{ request.get_full_path }}" class="button is-small is-rounded is-light store-wishlist-btn" title="Sign in to save to Wishlist">
                                 <span class="icon"><i class="far fa-heart"></i></span>
@@ -154,7 +157,7 @@
             <!-- Category & Features Badges -->
             <div class="tags store-product-tags mb-3">
                 <span class="tag is-info is-light">{{ product.get_product_type_display }}</span>
-                {% if product.is_cod_eligible %}
+                {% if is_cod_available %}
                     <span class="tag is-success is-light"><i class="fas fa-money-bill-wave mr-1"></i> Cash on Delivery Available</span>
                 {% else %}
                     <span class="tag is-warning is-light"><i class="fas fa-credit-card mr-1"></i> Prepaid Only</span>
@@ -213,9 +216,17 @@
                         </div>
                         <div class="level-right">
                             <div id="displayedStockTag">
-                                {% if primary_variant and primary_variant.inventory %}
+                                {% if product.is_digital %}
+                                    {% if request.user.is_staff %}
+                                        <span class="tag is-info is-medium is-rounded"><i class="fas fa-cloud-arrow-down mr-1"></i> Instant Download</span>
+                                    {% else %}
+                                        <span class="tag is-warning is-medium is-rounded"><i class="fas fa-eye mr-1"></i> Preview Mode</span>
+                                    {% endif %}
+                                {% elif primary_variant and primary_variant.inventory %}
                                     {% if primary_variant.inventory.available_quantity > 0 %}
                                         <span class="tag is-success is-medium is-rounded"><i class="fas fa-check mr-1"></i> In Stock ({{ primary_variant.inventory.available_quantity }})</span>
+                                    {% elif primary_variant.inventory.allow_backorder %}
+                                        <span class="tag is-info is-medium is-rounded"><i class="fas fa-clock mr-1"></i> Available (Backorder)</span>
                                     {% else %}
                                         <span class="tag is-danger is-medium is-rounded"><i class="fas fa-times mr-1"></i> Out of Stock</span>
                                     {% endif %}
@@ -225,7 +236,19 @@
                     </div>
 
                     <!-- Add to Cart Form -->
-                    {% if primary_variant and primary_variant.inventory and primary_variant.inventory.available_quantity <= 0 %}
+                    {% if product.is_digital and not request.user.is_staff %}
+                        <div class="notification is-warning is-light p-3 mt-3 mb-3">
+                            <p class="is-size-7 mb-0">
+                                <strong>Preview Mode:</strong> Public digital downloads and online checkout will be enabled in an upcoming release.
+                            </p>
+                        </div>
+                        <div class="buttons mt-2">
+                            <button type="button" class="button is-warning is-light is-fullwidth" id="addToCartBtn" disabled>
+                                <span class="icon"><i class="fas fa-eye"></i></span>
+                                <span>Digital Preview (Checkout Coming Soon)</span>
+                            </button>
+                        </div>
+                    {% elif not product.is_digital and primary_variant and primary_variant.inventory and primary_variant.inventory.available_quantity <= 0 and not primary_variant.inventory.allow_backorder %}
                         <div class="buttons mt-3">
                             <button class="button is-danger is-light is-fullwidth" id="addToCartBtn" disabled>
                                 <span class="icon"><i class="fas fa-times-circle"></i></span>
@@ -523,7 +546,7 @@
                                             <div class="p-2">
                                                 <h4 class="is-size-7 has-text-weight-semibold store-mini-title">{{ rp.title|truncatechars:35 }}</h4>
                                                 <p class="is-size-7 has-text-primary has-text-weight-bold">
-                                                    {% with v=rp.variants.first %}
+                                                    {% with v=rp|primary_active_variant %}
                                                         {% if v %}{{ v.currency }} {{ v.price }}{% endif %}
                                                     {% endwith %}
                                                 </p>
@@ -559,7 +582,7 @@
                                             <div class="p-2">
                                                 <h4 class="is-size-7 has-text-weight-semibold store-mini-title">{{ rvp.title|truncatechars:35 }}</h4>
                                                 <p class="is-size-7 has-text-primary has-text-weight-bold">
-                                                    {% with v=rvp.variants.first %}
+                                                    {% with v=rvp|primary_active_variant %}
                                                         {% if v %}{{ v.currency }} {{ v.price }}{% endif %}
                                                     {% endwith %}
                                                 </p>
@@ -680,9 +703,21 @@
         const addToCartBtn = document.getElementById("addToCartBtn");
         const form = document.getElementById("addToCartForm");
 
-        if (variant.stock > 0) {
+        if (variant.is_digital) {
+            // Keep preview/staff mode rendering controlled by initial template state
+        } else if (variant.stock > 0) {
             if (stockEl) {
                 stockEl.innerHTML = '<span class="tag is-success is-medium is-rounded"><i class="fas fa-check mr-1"></i> In Stock (' + variant.stock + ')</span>';
+            }
+            if (addToCartBtn) {
+                addToCartBtn.disabled = false;
+                addToCartBtn.classList.remove("is-danger");
+                addToCartBtn.classList.add("is-primary");
+                addToCartBtn.innerHTML = '<span class="icon"><i class="fas fa-cart-plus"></i></span><span>Add to Cart</span>';
+            }
+        } else if (variant.allow_backorder) {
+            if (stockEl) {
+                stockEl.innerHTML = '<span class="tag is-info is-medium is-rounded"><i class="fas fa-clock mr-1"></i> Available (Backorder)</span>';
             }
             if (addToCartBtn) {
                 addToCartBtn.disabled = false;

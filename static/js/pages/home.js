@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", function () {
   let timer = null;
   const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function showSlide(index) {
+  function showSlide(index, moveTabFocus) {
     activeIndex = (index + slides.length) % slides.length;
     slides.forEach((slide, idx) => {
       const isActive = idx === activeIndex;
@@ -24,13 +24,17 @@ document.addEventListener("DOMContentLoaded", function () {
       const isActive = idx === activeIndex;
       dot.classList.toggle("is-active", isActive);
       dot.setAttribute("aria-selected", String(isActive));
+      dot.setAttribute("tabindex", isActive ? "0" : "-1");
+      if (isActive && moveTabFocus) {
+        dot.focus();
+      }
     });
   }
 
   function startAuto() {
     if (reducedMotion) return;
     stopAuto();
-    timer = window.setInterval(() => showSlide(activeIndex + 1), 6500);
+    timer = window.setInterval(() => showSlide(activeIndex + 1, false), 6500);
   }
 
   function stopAuto() {
@@ -40,10 +44,29 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  if (prevBtn) prevBtn.addEventListener("click", () => { showSlide(activeIndex - 1); startAuto(); });
-  if (nextBtn) nextBtn.addEventListener("click", () => { showSlide(activeIndex + 1); startAuto(); });
+  if (prevBtn) prevBtn.addEventListener("click", () => { showSlide(activeIndex - 1, false); startAuto(); });
+  if (nextBtn) nextBtn.addEventListener("click", () => { showSlide(activeIndex + 1, false); startAuto(); });
   dots.forEach((dot, idx) => {
-    dot.addEventListener("click", () => { showSlide(idx); startAuto(); });
+    dot.addEventListener("click", () => { showSlide(idx, false); startAuto(); });
+    dot.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        showSlide(idx + 1, true);
+        stopAuto();
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        showSlide(idx - 1, true);
+        stopAuto();
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        showSlide(0, true);
+        stopAuto();
+      } else if (event.key === "End") {
+        event.preventDefault();
+        showSlide(slides.length - 1, true);
+        stopAuto();
+      }
+    });
   });
 
   root.addEventListener("mouseenter", stopAuto);

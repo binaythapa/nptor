@@ -105,6 +105,15 @@
                 {% if selected_category %}
                     <input type="hidden" name="category" value="{{ selected_category.slug }}">
                 {% endif %}
+                {% if selected_vendor %}
+                    <input type="hidden" name="vendor" value="{{ selected_vendor.slug }}">
+                {% endif %}
+                {% if selected_product_type %}
+                    <input type="hidden" name="product_type" value="{{ selected_product_type }}">
+                {% endif %}
+                {% if deals_only %}
+                    <input type="hidden" name="deals" value="1">
+                {% endif %}
 
                 <!-- Search Input Group -->
                 <div class="filter-group-search">
@@ -154,7 +163,7 @@
                     <button type="submit" class="button is-small is-info is-light filter-apply-btn">
                         <i class="fas fa-filter mr-1"></i> Filter
                     </button>
-                    {% if selected_category or search_query or min_price or max_price or in_stock or sort != 'newest' %}
+                    {% if selected_category or selected_vendor or selected_product_type or deals_only or search_query or min_price or max_price or in_stock or sort != 'newest' %}
                         <a href="{% url 'store:product_list' %}" class="button is-small is-light filter-reset-btn" title="Reset all filters">
                             <i class="fas fa-undo mr-1"></i> Reset
                         </a>
@@ -167,12 +176,12 @@
     <!-- Category Navigation Pills -->
     <div class="store-filter-pills-row">
         <nav class="store-filter-pills" aria-label="Filter by category">
-            <a href="{% url 'store:product_list' %}{% if search_query %}?q={{ search_query }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}{% if in_stock %}&in_stock=1{% endif %}{% if sort %}&sort={{ sort }}{% endif %}"
+            <a href="{% url 'store:product_list' %}{% catalog_url category=None %}"
                class="store-pill {% if not selected_category %}is-active{% endif %}">
                 <i class="fa fa-th-large mr-1"></i> All Categories
             </a>
             {% for cat in categories %}
-                <a href="?category={{ cat.slug }}{% if search_query %}&q={{ search_query }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}{% if in_stock %}&in_stock=1{% endif %}{% if sort %}&sort={{ sort }}{% endif %}"
+                <a href="{% catalog_url category=cat.slug %}"
                    class="store-pill {% if active_root_category and active_root_category.id == cat.id %}is-active{% endif %}">
                     {{ cat.name }}
                 </a>
@@ -186,12 +195,12 @@
             <span class="store-subcat-label is-size-7 has-text-grey">
                 <i class="fa fa-level-down-alt mr-1"></i> {{ active_root_category.name }}:
             </span>
-            <a href="?category={{ active_root_category.slug }}{% if search_query %}&q={{ search_query }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}{% if in_stock %}&in_stock=1{% endif %}{% if sort %}&sort={{ sort }}{% endif %}"
+            <a href="{% catalog_url category=active_root_category.slug %}"
                class="store-subpill {% if selected_category.id == active_root_category.id %}is-active{% endif %}">
                 All {{ active_root_category.name }}
             </a>
             {% for sub in subcategories %}
-                <a href="?category={{ sub.slug }}{% if search_query %}&q={{ search_query }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}{% if in_stock %}&in_stock=1{% endif %}{% if sort %}&sort={{ sort }}{% endif %}"
+                <a href="{% catalog_url category=sub.slug %}"
                    class="store-subpill {% if selected_category and selected_category.id == sub.id %}is-active{% endif %}">
                     {{ sub.name }}
                 </a>
@@ -206,55 +215,55 @@
             {% if selected_category %}
                 <span class="tag is-info is-light mr-1 mb-1">
                     Category: <strong>{{ selected_category.name }}</strong>
-                    <a href="{% url 'store:product_list' %}?{% if search_query %}q={{ search_query }}&{% endif %}{% if min_price %}min_price={{ min_price }}&{% endif %}{% if max_price %}max_price={{ max_price }}&{% endif %}{% if in_stock %}in_stock=1&{% endif %}{% if sort %}sort={{ sort }}{% endif %}" class="delete is-small" aria-label="Remove category filter"></a>
+                    <a href="{% url 'store:product_list' %}{% catalog_url category=None %}" class="delete is-small" aria-label="Remove category filter"></a>
                 </span>
             {% endif %}
             {% if selected_vendor %}
                 <span class="tag is-info is-light mr-1 mb-1">
                     Seller: <strong>{{ selected_vendor.store_name }}</strong>
-                    <a href="{% url 'store:product_list' %}" class="delete is-small" aria-label="Remove seller filter"></a>
+                    <a href="{% url 'store:product_list' %}{% catalog_url vendor=None %}" class="delete is-small" aria-label="Remove seller filter"></a>
                 </span>
             {% endif %}
             {% if selected_product_type %}
                 <span class="tag is-info is-light mr-1 mb-1">
                     Type: <strong>{{ selected_product_type|title }}</strong>
-                    <a href="{% url 'store:product_list' %}" class="delete is-small" aria-label="Remove product type filter"></a>
+                    <a href="{% url 'store:product_list' %}{% catalog_url product_type=None %}" class="delete is-small" aria-label="Remove product type filter"></a>
                 </span>
             {% endif %}
             {% if deals_only %}
                 <span class="tag is-warning is-light mr-1 mb-1">
                     Today's Deals
-                    <a href="{% url 'store:product_list' %}" class="delete is-small" aria-label="Remove deals filter"></a>
+                    <a href="{% url 'store:product_list' %}{% catalog_url deals=None %}" class="delete is-small" aria-label="Remove deals filter"></a>
                 </span>
             {% endif %}
             {% if search_query %}
                 <span class="tag is-info is-light mr-1 mb-1">
                     Query: "<strong>{{ search_query }}</strong>"
-                    <a href="{% url 'store:product_list' %}?{% if selected_category %}category={{ selected_category.slug }}&{% endif %}{% if min_price %}min_price={{ min_price }}&{% endif %}{% if max_price %}max_price={{ max_price }}&{% endif %}{% if in_stock %}in_stock=1&{% endif %}{% if sort %}sort={{ sort }}{% endif %}" class="delete is-small" aria-label="Remove search filter"></a>
+                    <a href="{% url 'store:product_list' %}{% catalog_url q=None %}" class="delete is-small" aria-label="Remove search filter"></a>
                 </span>
             {% endif %}
             {% if min_price %}
                 <span class="tag is-info is-light mr-1 mb-1">
                     Min: NPR <strong>{{ min_price }}</strong>
-                    <a href="{% url 'store:product_list' %}?{% if selected_category %}category={{ selected_category.slug }}&{% endif %}{% if search_query %}q={{ search_query }}&{% endif %}{% if max_price %}max_price={{ max_price }}&{% endif %}{% if in_stock %}in_stock=1&{% endif %}{% if sort %}sort={{ sort }}{% endif %}" class="delete is-small" aria-label="Remove min price filter"></a>
+                    <a href="{% url 'store:product_list' %}{% catalog_url min_price=None %}" class="delete is-small" aria-label="Remove min price filter"></a>
                 </span>
             {% endif %}
             {% if max_price %}
                 <span class="tag is-info is-light mr-1 mb-1">
                     Max: NPR <strong>{{ max_price }}</strong>
-                    <a href="{% url 'store:product_list' %}?{% if selected_category %}category={{ selected_category.slug }}&{% endif %}{% if search_query %}q={{ search_query }}&{% endif %}{% if min_price %}min_price={{ min_price }}&{% endif %}{% if in_stock %}in_stock=1&{% endif %}{% if sort %}sort={{ sort }}{% endif %}" class="delete is-small" aria-label="Remove max price filter"></a>
+                    <a href="{% url 'store:product_list' %}{% catalog_url max_price=None %}" class="delete is-small" aria-label="Remove max price filter"></a>
                 </span>
             {% endif %}
             {% if in_stock %}
                 <span class="tag is-success is-light mr-1 mb-1">
                     In Stock Only
-                    <a href="{% url 'store:product_list' %}?{% if selected_category %}category={{ selected_category.slug }}&{% endif %}{% if search_query %}q={{ search_query }}&{% endif %}{% if min_price %}min_price={{ min_price }}&{% endif %}{% if max_price %}max_price={{ max_price }}&{% endif %}{% if sort %}sort={{ sort }}{% endif %}" class="delete is-small" aria-label="Remove in-stock filter"></a>
+                    <a href="{% url 'store:product_list' %}{% catalog_url in_stock=None %}" class="delete is-small" aria-label="Remove in-stock filter"></a>
                 </span>
             {% endif %}
             {% if sort != 'newest' %}
                 <span class="tag is-light mr-1 mb-1">
                     Sort: <strong>{{ sort }}</strong>
-                    <a href="{% url 'store:product_list' %}?{% if selected_category %}category={{ selected_category.slug }}&{% endif %}{% if search_query %}q={{ search_query }}&{% endif %}{% if min_price %}min_price={{ min_price }}&{% endif %}{% if max_price %}max_price={{ max_price }}&{% endif %}{% if in_stock %}in_stock=1{% endif %}" class="delete is-small" aria-label="Reset sort"></a>
+                    <a href="{% url 'store:product_list' %}{% catalog_url sort=None %}" class="delete is-small" aria-label="Reset sort"></a>
                 </span>
             {% endif %}
             <a href="{% url 'store:product_list' %}" class="is-size-7 ml-2 has-text-grey-dark">Clear all filters</a>
@@ -265,7 +274,7 @@
     {% if products %}
         <div class="columns is-multiline is-mobile store-product-grid">
             {% for p in products %}
-                {% include "store/partials/_product_card.html" with p=p user_wishlist_ids=user_wishlist_ids %}
+                {% include "store/partials/_product_card.html" with p=p user_wishlist_ids=user_wishlist_ids prefer_discounted=deals_only %}
             {% endfor %}
         </div>
 
@@ -273,7 +282,7 @@
         {% if page_obj.has_other_pages %}
             <nav class="pagination is-centered is-small mt-5 mb-5" role="navigation" aria-label="pagination">
                 {% if page_obj.has_previous %}
-                    <a href="?page={{ page_obj.previous_page_number }}{% if selected_category %}&category={{ selected_category.slug }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}{% if in_stock %}&in_stock=1{% endif %}{% if sort %}&sort={{ sort }}{% endif %}" class="pagination-previous">
+                    <a href="{% catalog_url page=page_obj.previous_page_number %}" class="pagination-previous">
                         <i class="fas fa-chevron-left mr-1"></i> Previous
                     </a>
                 {% else %}
@@ -281,7 +290,7 @@
                 {% endif %}
 
                 {% if page_obj.has_next %}
-                    <a href="?page={{ page_obj.next_page_number }}{% if selected_category %}&category={{ selected_category.slug }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}{% if in_stock %}&in_stock=1{% endif %}{% if sort %}&sort={{ sort }}{% endif %}" class="pagination-next">
+                    <a href="{% catalog_url page=page_obj.next_page_number %}" class="pagination-next">
                         Next <i class="fas fa-chevron-right ml-1"></i>
                     </a>
                 {% else %}
@@ -294,7 +303,7 @@
                             <li><a class="pagination-link is-current" aria-current="page">{{ page_num }}</a></li>
                         {% elif page_num > page_obj.number|add:'-3' and page_num < page_obj.number|add:'3' %}
                             <li>
-                                <a href="?page={{ page_num }}{% if selected_category %}&category={{ selected_category.slug }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}{% if in_stock %}&in_stock=1{% endif %}{% if sort %}&sort={{ sort }}{% endif %}" class="pagination-link">
+                                <a href="{% catalog_url page=page_num %}" class="pagination-link">
                                     {{ page_num }}
                                 </a>
                             </li>

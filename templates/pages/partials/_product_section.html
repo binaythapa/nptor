@@ -20,7 +20,11 @@
 
     <div class="columns is-multiline is-mobile store-product-grid nptor-mp-product-grid">
       {% for p in section.products %}
-        {% include "store/partials/_product_card.html" with p=p user_wishlist_ids=user_wishlist_ids %}
+        {% if section.id == "todays-deals" %}
+          {% include "store/partials/_product_card.html" with p=p user_wishlist_ids=user_wishlist_ids prefer_discounted=True %}
+        {% else %}
+          {% include "store/partials/_product_card.html" with p=p user_wishlist_ids=user_wishlist_ids prefer_discounted=False %}
+        {% endif %}
       {% endfor %}
     </div>
   </section>

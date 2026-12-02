@@ -4,6 +4,7 @@ from django.db import transaction
 
 from cart.models import Cart, CartItem
 from store.models import Product, ProductVariant
+from store.selectors import is_product_storefront_eligible
 
 
 class CartError(Exception):
@@ -83,7 +84,7 @@ class CartService:
 
         variant = (
             ProductVariant.objects
-            .select_related("product", "product__vendor")
+            .select_related("product", "product__vendor", "product__category")
             .filter(pk=variant_id, is_active=True)
             .first()
         )
@@ -91,7 +92,7 @@ class CartService:
             raise InactiveProductError("The requested product variant is not available.")
 
         product = variant.product
-        if product.approval_status != Product.STATUS_APPROVED or not product.is_active:
+        if not is_product_storefront_eligible(product):
             raise InactiveProductError("This product is currently not available for purchase.")
 
         # Check stock for physical items
@@ -155,7 +156,9 @@ class CartService:
         - Updates price snapshots and flags any price changes.
         - Computes composition flags (has_physical, has_digital, is_mixed, is_cod_eligible).
         """
-        items = list(cart.items.select_related("variant", "variant__product", "variant__product__vendor"))
+        items = list(
+            cart.items.select_related("variant", "variant__product", "variant__product__vendor", "variant__product__category")
+        )
         if not items:
             raise ValidationError("Your cart is empty.")
 
@@ -167,8 +170,8 @@ class CartService:
 
         for item in items:
             prod = item.variant.product
-            # 1. Product active check
-            if prod.approval_status != Product.STATUS_APPROVED or not prod.is_active or not item.variant.is_active:
+            # 1. Product, variant, category, and seller active check
+            if not item.variant.is_active or not is_product_storefront_eligible(prod):
                 removed_items.append(item.variant.product.title)
                 item.delete()
                 continue
