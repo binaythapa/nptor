@@ -1,5 +1,7 @@
 # accounts/views/register.py
 
+import logging
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
@@ -30,6 +32,7 @@ from accounts.utils.email import (
 # ============================================================
 
 User = get_user_model()
+logger = logging.getLogger("django")
 
 
 # ============================================================
@@ -74,6 +77,39 @@ def render_register(
             "countries": COUNTRY_CHOICES,
         },
     )
+
+
+def _dispatch_registration_otp_or_render_error(
+    request,
+    *,
+    user,
+    first_name="",
+    last_name="",
+    email="",
+    country="",
+    phone="",
+):
+    """Send registration OTP and handle mail errors without exposing secrets or OTPs."""
+    try:
+        create_registration_otp(user=user)
+    except Exception as exc:
+        logger.error(
+            "Failed to send registration OTP (user_id=%s, error_type=%s)",
+            user.pk,
+            type(exc).__name__,
+        )
+        return render_register(
+            request,
+            error="Unable to send verification code right now. Please try again in a few moments.",
+            first_name=first_name,
+            last_name=last_name,
+            email=email,
+            country=country or "",
+            phone=phone or "",
+        )
+
+    request.session["registration_user_id"] = user.id
+    return redirect("accounts:verify-registration-otp")
 
 
 # ============================================================
@@ -337,16 +373,14 @@ def register_view(request):
         # CREATE REGISTRATION OTP
         # ----------------------------------------------------
 
-        create_registration_otp(
-            user=user
-        )
-
-        request.session[
-            "registration_user_id"
-        ] = user.id
-
-        return redirect(
-            "accounts:verify-registration-otp"
+        return _dispatch_registration_otp_or_render_error(
+            request,
+            user=user,
+            first_name=first_name,
+            last_name=last_name,
+            email=email,
+            country=country or "",
+            phone=phone or "",
         )
 
     # ========================================================
@@ -406,27 +440,17 @@ def register_view(request):
         )
 
     # ========================================================
-    # CREATE REGISTRATION OTP
+    # CREATE REGISTRATION OTP & STORE USER IN SESSION
     # ========================================================
 
-    create_registration_otp(
-        user=user
-    )
-
-    # ========================================================
-    # STORE USER IN SESSION
-    # ========================================================
-
-    request.session[
-        "registration_user_id"
-    ] = user.id
-
-    # ========================================================
-    # REDIRECT TO OTP VERIFICATION
-    # ========================================================
-
-    return redirect(
-        "accounts:verify-registration-otp"
+    return _dispatch_registration_otp_or_render_error(
+        request,
+        user=user,
+        first_name=first_name,
+        last_name=last_name,
+        email=email,
+        country=country or "",
+        phone=phone or "",
     )
 
 
@@ -694,12 +718,19 @@ def verify_registration_otp_view(request):
         )
 
     # ========================================================
-    # SEND REGISTRATION SUCCESS EMAIL
+    # SEND REGISTRATION SUCCESS EMAIL (NON-BLOCKING)
     # ========================================================
 
-    send_registration_success_email(
-        user=user
-    )
+    try:
+        send_registration_success_email(
+            user=user
+        )
+    except Exception as exc:
+        logger.error(
+            "Failed to send registration welcome email (user_id=%s, error_type=%s)",
+            user.pk,
+            type(exc).__name__,
+        )
 
     # ========================================================
     # CLEAR SESSION

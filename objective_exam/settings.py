@@ -212,6 +212,7 @@ if not EMAIL_HOST_PASSWORD:
             "Use a Gmail App Password, not the normal Gmail account password."
         )
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"NPTOR <{EMAIL_HOST_USER}>").strip()
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ("rest_framework.authentication.SessionAuthentication",),
